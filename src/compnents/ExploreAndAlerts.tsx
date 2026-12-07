@@ -6,14 +6,25 @@ import PostCard from './PostCard';
 interface ExploreProps {
   currentUserId: string;
   isStaff: boolean;
+  initialQuery?: string;
   onOpenProfile: (userId: string) => void;
 }
 
-export function ExploreView({ currentUserId, isStaff, onOpenProfile }: ExploreProps) {
-  const [query, setQuery] = useState('');
+export function ExploreView({
+  currentUserId,
+  isStaff,
+  initialQuery = '',
+  onOpenProfile,
+}: ExploreProps) {
+  const [query, setQuery] = useState(initialQuery);
   const [tab, setTab] = useState<'trending' | 'people'>('trending');
   const [posts, setPosts] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
+
+  useEffect(() => {
+    setQuery(initialQuery);
+    if (initialQuery) setTab('trending');
+  }, [initialQuery]);
 
   useEffect(() => {
     loadExploreData();
@@ -57,6 +68,7 @@ export function ExploreView({ currentUserId, isStaff, onOpenProfile }: ExplorePr
     setPosts(sorted);
     if (allProfs) setUsers(allProfs);
   };
+
   const q = query.toLowerCase().trim();
   const filteredPosts = q
     ? posts.filter(
@@ -82,7 +94,7 @@ export function ExploreView({ currentUserId, isStaff, onOpenProfile }: ExplorePr
           <Search size={18} color="#71767b" />
           <input
             type="text"
-            placeholder="Search Xyz posts or @people..."
+            placeholder="Search Xyz posts, #hashtags or @people..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             style={{ border: 'none', background: 'transparent', width: '100%', padding: '4px' }}
@@ -118,6 +130,7 @@ export function ExploreView({ currentUserId, isStaff, onOpenProfile }: ExplorePr
               currentUserId={currentUserId}
               isStaff={isStaff}
               onOpenProfile={onOpenProfile}
+              onSearchTag={(tag) => setQuery(tag)}
               onRefresh={loadExploreData}
             />
           ))
@@ -151,6 +164,7 @@ export function ExploreView({ currentUserId, isStaff, onOpenProfile }: ExplorePr
     </div>
   );
 }
+
 interface NotificationsProps {
   currentUserId: string;
   onOpenProfile: (userId: string) => void;
