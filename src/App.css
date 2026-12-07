@@ -562,3 +562,141 @@ select:focus, input:focus {
     display: flex !important;
   }
 }
+
+.post-actions {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding-left: 38px;
+  margin-top: 4px;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  cursor: pointer;
+  padding: 5px 8px;
+  border-radius: 9999px;
+  transition: all 0.18s ease;
+}
+
+.action-btn:hover {
+  background: rgba(29, 155, 240, 0.12);
+  color: var(--accent);
+}
+
+.action-btn.active-reply {
+  color: var(--accent);
+}
+
+.action-btn.liked {
+  color: #f91880;
+}
+
+.action-btn.liked:hover {
+  background: rgba(249, 24, 128, 0.14);
+  color: #f91880;
+}
+
+.replies-box {
+  margin-left: 38px;
+  margin-top: 8px;
+  padding: 12px;
+  background: rgba(18, 20, 24, 0.85);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reply-form {
+  display: flex;
+  gap: 8px;
+}
+
+.reply-form input {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 9999px;
+  font-size: 0.9rem;
+}
+
+.reply-item {
+  padding-top: 8px;
+  border-top: 1px solid #1e2126;
+}
+
+.search-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #121418;
+  border: 1px solid var(--border-color);
+  padding: 8px 16px;
+  border-radius: 9999px;
+}
+
+.search-bar-wrap:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(29, 155, 240, 0.16);
+}
+
+.tab-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  padding: 6px 14px;
+  border-radius: 9999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.tab-pill:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.tab-pill.active {
+  background: rgba(29, 155, 240, 0.16);
+  border-color: rgba(29, 155, 240, 0.4);
+  color: #fff;
+}
+
+.btn-following {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  border: 1px solid #383d45;
+  padding: 9px 18px;
+  border-radius: 9999px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-following:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: rgba(244, 33, 46, 0.1);
+}
+
+.notif-pill {
+  background: var(--accent-gradient);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  box-shadow: 0 0 10px rgba(29, 155, 240, 0.5);
+}
