@@ -65,6 +65,7 @@ export default function UserViewer({
       .order('created_at', { ascending: false });
 
     if (posts) setUserPosts(posts);
+
     const { data: followers } = await supabase
       .from('follows')
       .select('follower_id, profiles!follows_follower_id_fkey(id, username, role)')
@@ -143,6 +144,7 @@ export default function UserViewer({
     month: 'long',
     year: 'numeric',
   });
+
   return (
     <div>
       <div className="header" style={{ justifyContent: 'flex-start', gap: '16px' }}>
@@ -385,14 +387,21 @@ export default function UserViewer({
       </div>
 
       {userPosts.length === 0 ? (
-<div style={{ padding: '40px 20px', textAlign: 'center', color: '#71767b' }}>
-@{userProfile.username} hasn't posted anything yet.
-
-) : (
-userPosts.map((post) => (
-
-))
-)}
-
-);
+        <div style={{ padding: '40px 20px', textAlign: 'center', color: '#71767b' }}>
+          @{userProfile.username} hasn't posted anything yet.
+        </div>
+      ) : (
+        userPosts.map((post) => (
+          <PostCard
+            key={post.id}
+            post={post}
+            currentUserId={currentUserId}
+            isStaff={isStaff}
+            onOpenProfile={onSelectUser}
+            onRefresh={loadProfileAndPosts}
+          />
+        ))
+      )}
+    </div>
+  );
 }
