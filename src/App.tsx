@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { supabase, Profile, Post, Role } from './supabaseClient';
-import { Home, ShieldAlert, LogOut, Trash2, Crown } from 'lucide-react';
+import { Home, ShieldAlert, LogOut, Trash2, Crown, User } from 'lucide-react';
+import UserViewer from './compnents/userviewer';
 
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [view, setView] = useState<'feed' | 'admin'>('feed');
+  const [view, setView] = useState<'feed' | 'admin' | 'profile'>('feed');
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -48,6 +50,11 @@ export default function App() {
   const fetchAllUsers = async () => {
     const { data } = await supabase.from('profiles').select('*').order('created_at', { ascending: true });
     if (data) setAllUsers(data);
+  };
+
+  const openUserProfile = (userId: string) => {
+    setSelectedUserId(userId);
+    setView('profile');
   };
 
   const handleAuth = async (e: React.FormEvent) => {
@@ -102,8 +109,8 @@ export default function App() {
     else fetchAllUsers();
   };
 
-  const isStaff = profile && ['owner', 'admin', 'moderator'].includes(profile.role);
-  const canHire = profile && ['owner', 'admin'].includes(profile.role);
+  const isStaff = Boolean(profile && ['owner', 'admin', 'moderator'].includes(profile.role));
+  const canHire = Boolean(profile && ['owner', 'admin'].includes(profile.role));
 
   if (!session) {
     return (
@@ -153,9 +160,19 @@ export default function App() {
         <div className="logo">Xyz</div>
         <button
           className={`nav-btn ${view === 'feed' ? 'active' : ''}`}
-          onClick={() => setView('feed')}
+          onClick={() => {
+            setView('feed');
+            fetchPosts();
+          }}
         >
           <Home size={22} /> Home
+        </button>
+
+        <button
+          className={`nav-btn ${view === 'profile' && selectedUserId === session.user.id ? 'active' : ''}`}
+          onClick={() => openUserProfile(session.user.id)}
+        >
+          <User size={22} /> Profile
         </button>
 
         {isStaff && (
@@ -171,7 +188,12 @@ export default function App() {
         )}
 
         <div style={{ marginTop: 'auto', padding: '12px', borderTop: '1px solid #2f3336' }}>
-          <div className="username">
+          <div
+            className="username"
+            onClick={() => openUserProfile(session.user.id)}
+            style={{ cursor: 'pointer' }}
+            title="View your profile"
+          >
             @{profile?.username}
             {profile?.role !== 'user' && (
               <span className={`badge badge-${profile?.role}`}>{profile?.role}</span>
@@ -188,7 +210,18 @@ export default function App() {
       </aside>
 
       <main className="feed">
-        {view === 'feed' ? (
+        {view === 'profile' && selectedUserId ? (
+          <UserViewer
+            targetUserId={selectedUserId}
+            currentUserId={session.user.id}
+            isStaff={isStaff}
+            onBack={() => {
+              setView('feed');
+              fetchPosts();
+            }}
+            onProfileUpdated={() => fetchProfile(session.user.id)}
+          />
+        ) : view === 'feed' ? (
           <>
             <div className="header">Home</div>
             <div className="composer">
@@ -206,7 +239,12 @@ export default function App() {
             {posts.map((post) => (
               <div key={post.id} className="post-card">
                 <div className="post-header">
-                  <div className="username">
+                  <div
+                    className="username"
+                    onClick={() => openUserProfile(post.user_id)}
+                    style={{ cursor: 'pointer' }}
+                    title={`View @${post.profiles?.username}'s profile`}
+                  >
                     @{post.profiles?.username}
                     {post.profiles?.role === 'owner' && <Crown size={16} color="#ffd400" />}
                     {post.profiles?.role !== 'user' && (
@@ -226,7 +264,7 @@ export default function App() {
                     </button>
                   )}
                 </div>
-                <p style={{ lineHeight: 1.4 }}>{post.content}</p>
+                <p>{post.content}</p>
               </div>
             ))}
           </>
@@ -240,7 +278,12 @@ export default function App() {
 
               {allUsers.map((u) => (
                 <div key={u.id} className="user-row">
-                  <div className="username">
+                  <div
+                    className="username"
+                    onClick={() => openUserProfile(u.id)}
+                    style={{ cursor: 'pointer' }}
+                    title={`View @${u.username}'s profile`}
+                  >
                     @{u.username}
                     <span className={`badge badge-${u.role}`}>{u.role}</span>
                     {u.is_banned && <span className="badge badge-admin">BANNED</span>}
