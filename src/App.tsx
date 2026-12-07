@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { supabase, Profile, Post, Role } from './supabaseClient';
 import { Home, ShieldAlert, LogOut, Trash2, Crown, User } from 'lucide-react';
 import UserViewer from './compnents/userviewer';
+import NavDrawer from './NavDrawer';
 
 export default function App() {
   const [session, setSession] = useState<any>(null);
@@ -156,58 +157,22 @@ export default function App() {
 
   return (
     <div className="layout">
-      <aside className="sidebar">
-        <div className="logo">Xyz</div>
-        <button
-          className={`nav-btn ${view === 'feed' ? 'active' : ''}`}
-          onClick={() => {
-            setView('feed');
-            fetchPosts();
-          }}
-        >
-          <Home size={22} /> Home
-        </button>
+     <NavDrawer
+  profile={profile}
+  currentUserId={session.user.id}
+  view={view}
+  selectedUserId={selectedUserId}
+  isStaff={isStaff}
+  onNavigate={(newView) => {
+    setView(newView);
+    if (newView === 'feed') fetchPosts();
+    if (newView === 'admin') fetchAllUsers();
+  }}
+  onOpenOwnProfile={() => openUserProfile(session.user.id)}
+  onLogout={() => supabase.auth.signOut()}
+/>
 
-        <button
-          className={`nav-btn ${view === 'profile' && selectedUserId === session.user.id ? 'active' : ''}`}
-          onClick={() => openUserProfile(session.user.id)}
-        >
-          <User size={22} /> Profile
-        </button>
 
-        {isStaff && (
-          <button
-            className={`nav-btn ${view === 'admin' ? 'active' : ''}`}
-            onClick={() => {
-              setView('admin');
-              fetchAllUsers();
-            }}
-          >
-            <ShieldAlert size={22} /> Staff Panel
-          </button>
-        )}
-
-        <div style={{ marginTop: 'auto', padding: '12px', borderTop: '1px solid #2f3336' }}>
-          <div
-            className="username"
-            onClick={() => openUserProfile(session.user.id)}
-            style={{ cursor: 'pointer' }}
-            title="View your profile"
-          >
-            @{profile?.username}
-            {profile?.role !== 'user' && (
-              <span className={`badge badge-${profile?.role}`}>{profile?.role}</span>
-            )}
-          </div>
-          <button
-            className="nav-btn"
-            style={{ fontSize: '1rem', paddingLeft: 0, color: '#f4212e' }}
-            onClick={() => supabase.auth.signOut()}
-          >
-            <LogOut size={18} /> Log out
-          </button>
-        </div>
-      </aside>
 
       <main className="feed">
         {view === 'profile' && selectedUserId ? (
