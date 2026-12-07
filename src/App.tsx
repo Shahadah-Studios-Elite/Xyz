@@ -43,6 +43,7 @@ export default function App() {
     fetchProfile(userId);
     fetchFollowing(userId);
     fetchUnreadCount(userId);
+    fetchPosts();
   };
 
   const fetchProfile = async (userId: string) => {
@@ -67,11 +68,24 @@ export default function App() {
   };
 
   const fetchPosts = async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('posts')
       .select('*, profiles(username, role), likes(user_id), replies(id, content, user_id, created_at, profiles(username))')
       .order('created_at', { ascending: false });
-    if (data) setPosts(data);
+
+    if (!error && data) {
+      setPosts(data);
+      return;
+    }
+
+    const fallback = await supabase
+      .from('posts')
+      .select('*, profiles(username, role)')
+      .order('created_at', { ascending: false });
+
+    if (fallback.data) {
+      setPosts(fallback.data);
+    }
   };
 
   const fetchAllUsers = async () => {
@@ -103,13 +117,14 @@ export default function App() {
   const handleCreatePost = async () => {
     if (!newPost.trim() || !session) return;
     const { error } = await supabase.from('posts').insert({
-      content: newPost,
+      content: newPost.trim(),
       user_id: session.user.id,
     });
-    if (error) alert('Error posting (You may be banned).');
-    else {
+    if (error) {
+      alert('Error posting: ' + error.message);
+    } else {
       setNewPost('');
-      fetchPosts();
+      await fetchPosts();
     }
   };
 
