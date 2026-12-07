@@ -20,24 +20,43 @@ export function ExploreView({ currentUserId, isStaff, onOpenProfile }: ExplorePr
   }, []);
 
   const loadExploreData = async () => {
-    const { data: postData } = await supabase
+    const { data: rawPosts } = await supabase
       .from('posts')
-      .select('*, profiles(username, role), likes(user_id), replies(id, content, user_id, created_at, profiles(username))')
+      .select('*')
       .order('created_at', { ascending: false });
 
-    if (postData) {
-      // Sort trending posts by most likes first
-      const sorted = [...postData].sort((a, b) => (b.likes?.length || 0) - (a.likes?.length || 0));
-      setPosts(sorted);
-    }
-
-    const { data: userData } = await supabase
+    const { data: allProfs } = await supabase
       .from('profiles')
       .select('*')
       .order('created_at', { ascending: false });
-    if (userData) setUsers(userData);
-  };
 
+    const { data: allLikes } = await supabase.from('likes').select('user_id, post_id');
+    const { data: allReplies } = await supabase
+      .from('replies')
+      .select('*')
+      .order('created_at', { ascending: true });
+
+    const profMap = new Map((allProfs || []).map((p: any) => [p.id, p]));
+
+    const enrichedPosts = (rawPosts || []).map((post: any) => ({
+      ...post,
+      profiles: profMap.get(post.user_id) || { username: 'utilisateur', role: 'user' },
+      likes: (allLikes || []).filter((l: any) => l.post_id === post.id),
+      replies: (allReplies || [])
+        .filter((r: any) => r.post_id === post.id)
+        .map((r: any) => ({
+          ...r,
+          profiles: profMap.get(r.user_id) || { username: 'utilisateur' },
+        })),
+    }));
+
+    const sorted = [...enrichedPosts].sort(
+      (a, b) => (b.likes?.length || 0) - (a.likes?.length || 0)
+    );
+
+    setPosts(sorted);
+    if (allProfs) setUsers(allProfs);
+  };
   const q = query.toLowerCase().trim();
   const filteredPosts = q
     ? posts.filter(
@@ -132,7 +151,6 @@ export function ExploreView({ currentUserId, isStaff, onOpenProfile }: ExplorePr
     </div>
   );
 }
-
 interface NotificationsProps {
   currentUserId: string;
   onOpenProfile: (userId: string) => void;
@@ -153,17 +171,29 @@ export function NotificationsView({
 
   const fetchAndMarkRead = async () => {
     setLoading(true);
-    const { data } = await supabase
+
+    const { data: rawAlerts } = await supabase
       .from('notifications')
-      .select('*, actor:profiles!notifications_actor_id_fkey(username, role), posts(content)')
+      .select('*')
       .eq('recipient_id', currentUserId)
       .order('created_at', { ascending: false })
       .limit(50);
 
-    if (data) setAlerts(data);
+    const { data: allProfs } = await supabase.from('profiles').select('id, username, role');
+    const { data: allPosts } = await supabase.from('posts').select('id, content');
+
+    const profMap = new Map((allProfs || []).map((p: any) => [p.id, p]));
+    const postMap = new Map((allPosts || []).map((p: any) => [p.id, p]));
+
+    const enrichedAlerts = (rawAlerts || []).map((n: any) => ({
+      ...n,
+      actor: profMap.get(n.actor_id) || { username: 'Someone', role: 'user' },
+      posts: n.post_id ? postMap.get(n.post_id) || null : null,
+    }));
+
+    setAlerts(enrichedAlerts);
     setLoading(false);
 
-    // Mark unread notifications as read
     await supabase
       .from('notifications')
       .update({ is_read: true })
