@@ -293,7 +293,7 @@ export default function App() {
 
             <div className="composer">
               <textarea
-                placeholder="What is happening?!"
+                placeholder="What is happening?"
                 maxLength={280}
                 value={newPost}
                 onChange={(e) => setNewPost(e.target.value)}
