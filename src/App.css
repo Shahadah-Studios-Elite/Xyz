@@ -1,13 +1,16 @@
 :root {
   --bg-black: #000000;
-  --bg-card: #16181c;
-  --border-color: #2f3336;
-  --text-main: #e7e9ea;
+  --bg-surface: #0a0b0d;
+  --bg-card: #121418;
+  --bg-hover: rgba(255, 255, 255, 0.05);
+  --border-color: #202327;
+  --border-glow: rgba(29, 155, 240, 0.4);
+  --text-main: #f3f4f6;
   --text-muted: #71767b;
   --accent: #1d9bf0;
-  --accent-hover: #1a8cd8;
+  --accent-gradient: linear-gradient(135deg, #1d9bf0 0%, #6366f1 100%);
   --danger: #f4212e;
-  --gold: #ffd400;
+  --gold-gradient: linear-gradient(135deg, #ffd700 0%, #ff9900 100%);
 }
 
 * {
@@ -15,81 +18,119 @@
   margin: 0;
   padding: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   background-color: var(--bg-black);
+  /* Subtle ambient top spotlight so pitch-black feels deep, not empty */
+  background-image: radial-gradient(circle at 50% 0%, rgba(29, 155, 240, 0.08) 0%, transparent 55%);
   color: var(--text-main);
+  min-height: 100vh;
 }
 
+/* Centered Desktop Shell */
 .layout {
   display: flex;
-  max-width: 1100px;
+  justify-content: center;
+  max-width: 1000px;
   margin: 0 auto;
   min-height: 100vh;
 }
 
+/* Sticky Left Sidebar */
 .sidebar {
   width: 260px;
-  padding: 20px;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  padding: 24px 18px;
   border-right: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
 }
 
 .logo {
-  font-size: 2rem;
+  font-size: 2.3rem;
   font-weight: 900;
-  letter-spacing: -1px;
-  color: #fff;
-  margin-bottom: 10px;
+  letter-spacing: -1.5px;
+  background: linear-gradient(90deg, #ffffff 30%, #1d9bf0 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 18px;
+  padding-left: 12px;
+  user-select: none;
 }
 
 .nav-btn {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   color: var(--text-main);
   font-size: 1.15rem;
-  padding: 12px 16px;
+  padding: 13px 18px;
   border-radius: 9999px;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   text-align: left;
 }
 
-.nav-btn:hover, .nav-btn.active {
-  background: var(--bg-card);
-  font-weight: bold;
+.nav-btn:hover {
+  background: var(--bg-hover);
+  transform: translateX(3px);
 }
 
+.nav-btn.active {
+  background: rgba(29, 155, 240, 0.12);
+  border-color: rgba(29, 155, 240, 0.3);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 0 20px rgba(29, 155, 240, 0.12);
+}
+
+/* Main Feed Column */
 .feed {
   flex: 1;
-  max-width: 600px;
+  max-width: 620px;
   border-right: 1px solid var(--border-color);
+  background: rgba(5, 6, 8, 0.6);
+  min-height: 100vh;
 }
 
 .header {
   position: sticky;
   top: 0;
-  background: rgba(0, 0, 0, 0.85);
-  backdrop-filter: blur(12px);
-  padding: 16px;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  padding: 16px 20px;
   border-bottom: 1px solid var(--border-color);
   font-size: 1.25rem;
-  font-weight: bold;
-  z-index: 10;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
+/* Post Composer Box */
 .composer {
-  padding: 16px;
+  padding: 18px 20px;
   border-bottom: 1px solid var(--border-color);
+  background: linear-gradient(180deg, rgba(22, 24, 28, 0.45) 0%, transparent 100%);
   display: flex;
   flex-direction: column;
   gap: 12px;
+  transition: background 0.25s ease;
+}
+
+.composer:focus-within {
+  background: rgba(29, 155, 240, 0.04);
+  box-shadow: inset 0 -1px 0 var(--border-glow);
 }
 
 .composer textarea {
@@ -97,33 +138,71 @@ body {
   background: transparent;
   border: none;
   color: var(--text-main);
-  font-size: 1.15rem;
+  font-size: 1.2rem;
+  line-height: 1.45;
   resize: none;
   outline: none;
-  min-height: 80px;
+  min-height: 85px;
+}
+
+.composer textarea::placeholder {
+  color: #53585d;
 }
 
 .btn-primary {
-  background: var(--accent);
+  background: var(--accent-gradient);
   color: #fff;
   border: none;
-  padding: 10px 20px;
+  padding: 10px 24px;
   border-radius: 9999px;
-  font-weight: bold;
+  font-size: 0.95rem;
+  font-weight: 700;
   cursor: pointer;
   align-self: flex-end;
+  box-shadow: 0 4px 15px rgba(29, 155, 240, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 
 .btn-primary:hover {
-  background: var(--accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px rgba(29, 155, 240, 0.55);
+  filter: brightness(1.08);
+}
+
+.btn-primary:active {
+  transform: scale(0.96);
+}
+
+/* Feed Post Cards with Smooth Entrance & Hover */
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .post-card {
-  padding: 16px;
+  padding: 18px 20px;
   border-bottom: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  transition: background 0.2s ease;
+  animation: fadeSlideIn 0.3s ease-out;
+}
+
+.post-card:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+/* Highlight Owner Posts with a Subtle Gold Accent Border */
+.post-card:has(.badge-owner) {
+  border-left: 3px solid #ffd400;
+  background: linear-gradient(90deg, rgba(255, 212, 0, 0.04) 0%, transparent 45%);
 }
 
 .post-header {
@@ -133,69 +212,237 @@ body {
 }
 
 .username {
-  font-weight: bold;
+  font-weight: 700;
+  font-size: 0.98rem;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  color: #ffffff;
 }
 
+/* Auto-Generated Glowing Avatar Circle before every username */
+.username::before {
+  content: "✦";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1e293b, #0f172a);
+  border: 1px solid #334155;
+  color: #38bdf8;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+/* Gold Avatar Ring for the Owner */
+.username:has(.badge-owner)::before {
+  content: "♛";
+  background: linear-gradient(135deg, #422006, #1c1917);
+  border: 1px solid #ffd400;
+  color: #ffd400;
+  box-shadow: 0 0 12px rgba(255, 212, 0, 0.3);
+}
+
+.post-card p {
+  padding-left: 38px;
+  font-size: 1.02rem;
+  line-height: 1.5;
+  color: #e2e8f0;
+  word-break: break-word;
+}
+
+.post-header button {
+  padding: 6px;
+  border-radius: 50%;
+  transition: background 0.2s, color 0.2s;
+}
+
+.post-header button:hover {
+  background: rgba(244, 33, 46, 0.15);
+  color: var(--danger) !important;
+}
+
+/* Glowing Role Badges */
 .badge {
-  font-size: 0.7rem;
-  padding: 2px 8px;
+  font-size: 0.65rem;
+  padding: 3px 9px;
   border-radius: 9999px;
   text-transform: uppercase;
   font-weight: 800;
+  letter-spacing: 0.5px;
 }
 
-.badge-owner { background: var(--gold); color: #000; }
-.badge-admin { background: var(--danger); color: #fff; }
-.badge-moderator { background: var(--accent); color: #fff; }
+.badge-owner {
+  background: var(--gold-gradient);
+  color: #000;
+  box-shadow: 0 0 12px rgba(255, 212, 0, 0.4);
+}
 
+.badge-admin {
+  background: linear-gradient(135deg, #f4212e, #be123c);
+  color: #fff;
+  box-shadow: 0 0 10px rgba(244, 33, 46, 0.35);
+}
+
+.badge-moderator {
+  background: var(--accent-gradient);
+  color: #fff;
+  box-shadow: 0 0 10px rgba(29, 155, 240, 0.35);
+}
+
+/* Staff & Hiring Panel */
 .admin-panel {
-  padding: 16px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .user-row {
   background: var(--bg-card);
-  padding: 14px;
-  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  padding: 16px;
+  border-radius: 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.user-row:hover {
+  border-color: #383d45;
+  transform: translateY(-1px);
 }
 
 select, input {
-  background: #000;
+  background: #050608;
   color: #fff;
   border: 1px solid var(--border-color);
-  padding: 8px 12px;
-  border-radius: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.92rem;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+select:focus, input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(29, 155, 240, 0.18);
 }
 
 .btn-danger {
-  background: transparent;
+  background: rgba(244, 33, 46, 0.1);
   color: var(--danger);
-  border: 1px solid var(--danger);
-  padding: 6px 12px;
+  border: 1px solid rgba(244, 33, 46, 0.4);
+  padding: 7px 14px;
   border-radius: 9999px;
+  font-weight: 700;
+  font-size: 0.85rem;
   cursor: pointer;
+  transition: all 0.2s;
 }
 
+.btn-danger:hover {
+  background: var(--danger);
+  color: #fff;
+}
+
+/* Login / Sign Up Card */
 .auth-box {
-  max-width: 400px;
+  max-width: 420px;
   margin: 80px auto;
   background: var(--bg-card);
-  padding: 32px;
-  border-radius: 16px;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 40px rgba(29, 155, 240, 0.1);
+  padding: 36px;
+  border-radius: 24px;
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-@media (max-width: 700px) {
-  .layout { flex-direction: column; }
-  .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border-color); }
+.auth-box .logo {
+  padding-left: 0;
+  text-align: center;
+  margin-bottom: 4px;
+}
+
+.auth-box h2 {
+  text-align: center;
+  font-size: 1.25rem;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+/* =========================================
+   MOBILE & TABLET RESPONSIVE LAYOUT
+   ========================================= */
+@media (max-width: 768px) {
+  .layout {
+    flex-direction: column;
+    padding-bottom: 72px; /* Space for fixed bottom nav */
+  }
+
+  /* Turn Sidebar into a Sleek Fixed Mobile Bottom Dock */
+  .sidebar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    top: auto;
+    width: 100%;
+    height: 64px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-around;
+    padding: 0 12px;
+    background: rgba(0, 0, 0, 0.88);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-right: none;
+    border-top: 1px solid var(--border-color);
+    z-index: 50;
+  }
+
+  .sidebar .logo {
+    display: none;
+  }
+
+  .nav-btn {
+    padding: 10px 14px;
+    font-size: 0.9rem;
+    gap: 8px;
+  }
+
+  .nav-btn:hover {
+    transform: none;
+  }
+
+  /* Compact User Info & Logout inside Mobile Dock */
+  .sidebar > div:last-child {
+    margin-top: 0 !important;
+    padding: 0 !important;
+    border-top: none !important;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sidebar > div:last-child .username {
+    display: none; /* Keeps mobile bar clean and uncrowded */
+  }
+
+  .feed {
+    max-width: 100%;
+    border-right: none;
+  }
+
+  .auth-box {
+    margin: 40px 16px;
+    padding: 28px 20px;
+  }
 }
