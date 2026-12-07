@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { supabase, Role } from '../supabaseClient';
+import { supabase } from '../supabaseClient';
 import { ArrowLeft, Calendar, Crown, Edit3, Check, X, UserPlus, UserCheck } from 'lucide-react';
 import PostCard from './PostCard';
 
@@ -42,9 +42,9 @@ export default function UserViewer({
     setIsEditing(false);
     setFollowModal(null);
   }, [targetUserId]);
-
   const loadProfileAndPosts = async () => {
     setLoading(true);
+
     const { data: prof } = await supabase
       .from('profiles')
       .select('*')
@@ -58,31 +58,65 @@ export default function UserViewer({
       setBannerColor(prof.banner_color || '#1d9bf0');
     }
 
-    const { data: posts } = await supabase
+    // Chargement séparé sans jointure imbriquée fragile
+    const { data: rawPosts } = await supabase
       .from('posts')
-      .select('*, profiles(username, role), likes(user_id), replies(id, content, user_id, created_at, profiles(username))')
+      .select('*')
       .eq('user_id', targetUserId)
       .order('created_at', { ascending: false });
 
-    if (posts) setUserPosts(posts);
+    const { data: allProfs } = await supabase.from('profiles').select('id, username, role');
+    const { data: allLikes } = await supabase.from('likes').select('user_id, post_id');
+    const { data: allReplies } = await supabase
+      .from('replies')
+      .select('*')
+      .order('created_at', { ascending: true });
 
-    const { data: followers } = await supabase
+    const profMap = new Map((allProfs || []).map((p: any) => [p.id, p]));
+    const authorInfo = prof
+      ? { username: prof.username, role: prof.role }
+      : { username: 'utilisateur', role: 'user' };
+
+    const enrichedPosts = (rawPosts || []).map((post: any) => ({
+      ...post,
+      profiles: authorInfo,
+      likes: (allLikes || []).filter((l: any) => l.post_id === post.id),
+      replies: (allReplies || [])
+        .filter((r: any) => r.post_id === post.id)
+        .map((r: any) => ({
+          ...r,
+          profiles: profMap.get(r.user_id) || { username: 'utilisateur' },
+        })),
+    }));
+
+    setUserPosts(enrichedPosts);
+
+    // Abonnés et abonnements sans jointure imbriquée
+    const { data: rawFollowers } = await supabase
       .from('follows')
-      .select('follower_id, profiles!follows_follower_id_fkey(id, username, role)')
+      .select('follower_id')
       .eq('following_id', targetUserId);
 
-    const { data: following } = await supabase
+    const { data: rawFollowing } = await supabase
       .from('follows')
-      .select('following_id, profiles!follows_following_id_fkey(id, username, role)')
+      .select('following_id')
       .eq('follower_id', targetUserId);
 
-    const fList = followers || [];
+    const fList = (rawFollowers || []).map((f: any) => ({
+      follower_id: f.follower_id,
+      profiles: profMap.get(f.follower_id) || null,
+    }));
+
+    const fgList = (rawFollowing || []).map((f: any) => ({
+      following_id: f.following_id,
+      profiles: profMap.get(f.following_id) || null,
+    }));
+
     setFollowersList(fList);
-    setFollowingList(following || []);
+    setFollowingList(fgList);
     setIsFollowing(fList.some((f: any) => f.follower_id === currentUserId));
     setLoading(false);
   };
-
   const handleToggleFollow = async () => {
     if (isOwnProfile) return;
     if (isFollowing) {
@@ -144,7 +178,6 @@ export default function UserViewer({
     month: 'long',
     year: 'numeric',
   });
-
   return (
     <div>
       <div className="header" style={{ justifyContent: 'flex-start', gap: '16px' }}>
@@ -235,7 +268,6 @@ export default function UserViewer({
             </button>
           )}
         </div>
-
         {isEditing && isOwnProfile ? (
           <form
             onSubmit={handleSaveProfile}
