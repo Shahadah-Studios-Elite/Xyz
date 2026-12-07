@@ -7,6 +7,7 @@ interface PostCardProps {
   currentUserId: string;
   isStaff: boolean;
   onOpenProfile: (userId: string) => void;
+  onSearchTag?: (tag: string) => void;
   onRefresh: () => void;
 }
 
@@ -15,6 +16,7 @@ export default function PostCard({
   currentUserId,
   isStaff,
   onOpenProfile,
+  onSearchTag,
   onRefresh,
 }: PostCardProps) {
   const likesList = post.likes || [];
@@ -59,7 +61,7 @@ export default function PostCard({
 
     setSendingReply(false);
     if (error) {
-      alert('Could not send reply (You may be banned).');
+      alert('Impossible de répondre (compte banni ou erreur).');
     } else {
       setReplyText('');
       setShowReplies(true);
@@ -75,6 +77,32 @@ export default function PostCard({
   const handleDeleteReply = async (replyId: string) => {
     await supabase.from('replies').delete().eq('id', replyId);
     onRefresh();
+  };
+
+  // Transforme les #hashtags en liens bleus cliquables
+  const renderContentWithHashtags = (text: string) => {
+    const parts = text.split(/(#[a-zA-Z0-9_]+)/g);
+    return parts.map((part, idx) => {
+      if (part.startsWith('#') && part.length > 1) {
+        return (
+          <span
+            key={idx}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (onSearchTag) onSearchTag(part);
+            }}
+            style={{
+              color: '#1d9bf0',
+              fontWeight: 600,
+              cursor: onSearchTag ? 'pointer' : 'default',
+            }}
+          >
+            {part}
+          </span>
+        );
+      }
+      return part;
+    });
   };
 
   const timeAgo = new Date(post.created_at).toLocaleDateString('en-US', {
@@ -111,9 +139,8 @@ export default function PostCard({
         )}
       </div>
 
-      <p>{post.content}</p>
+      <p>{renderContentWithHashtags(post.content)}</p>
 
-      {/* Action Bar: Replies & Likes */}
       <div className="post-actions">
         <button
           className={`action-btn ${showReplies ? 'active-reply' : ''}`}
@@ -132,7 +159,6 @@ export default function PostCard({
         </button>
       </div>
 
-      {/* Expandable Replies Thread */}
       {showReplies && (
         <div className="replies-box">
           <form onSubmit={handleAddReply} className="reply-form">
@@ -172,7 +198,7 @@ export default function PostCard({
                   )}
                 </div>
                 <div style={{ fontSize: '0.92rem', color: '#d1d5db', marginTop: '3px' }}>
-                  {rep.content}
+                  {renderContentWithHashtags(rep.content)}
                 </div>
               </div>
             ))
