@@ -22,6 +22,7 @@ export default function App() {
   const [newPost, setNewPost] = useState('');
   const [allUsers, setAllUsers] = useState<Profile[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
+  const [debugError, setDebugError] = useState<string | null>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -68,24 +69,42 @@ export default function App() {
   };
 
   const fetchPosts = async () => {
-    const { data, error } = await supabase
+    setDebugError(null);
+    const { data: rawPosts, error: postErr } = await supabase
       .from('posts')
-      .select('*, profiles(username, role), likes(user_id), replies(id, content, user_id, created_at, profiles(username))')
+      .select('*')
       .order('created_at', { ascending: false });
 
-    if (!error && data) {
-      setPosts(data);
+    if (postErr) {
+      setDebugError('Erreur de lecture des posts : ' + postErr.message);
       return;
     }
 
-    const fallback = await supabase
-      .from('posts')
-      .select('*, profiles(username, role)')
-      .order('created_at', { ascending: false });
+    const { data: profs } = await supabase.from('profiles').select('id, username, role');
+    const { data: allLikes } = await supabase.from('likes').select('user_id, post_id');
+    const { data: allReplies } = await supabase.from('replies').select('*').order('created_at', { ascending: true });
 
-    if (fallback.data) {
-      setPosts(fallback.data);
-    }
+    const profMap = new Map((profs || []).map((p: any) => [p.id, p]));
+
+    const enriched = (rawPosts || []).map((post: any) => {
+      const author = profMap.get(post.user_id) || { username: 'utilisateur', role: 'user' };
+      const postLikes = (allLikes || []).filter((l: any) => l.post_id === post.id);
+      const postReplies = (allReplies || [])
+        .filter((r: any) => r.post_id === post.id)
+        .map((r: any) => ({
+          ...r,
+          profiles: profMap.get(r.user_id) || { username: 'utilisateur' },
+        }));
+
+      return {
+        ...post,
+        profiles: author,
+        likes: postLikes,
+        replies: postReplies,
+      };
+    });
+
+    setPosts(enriched);
   };
 
   const fetchAllUsers = async () => {
@@ -121,7 +140,7 @@ export default function App() {
       user_id: session.user.id,
     });
     if (error) {
-      alert('Error posting: ' + error.message);
+      setDebugError('Erreur de publication : ' + error.message);
     } else {
       setNewPost('');
       await fetchPosts();
@@ -218,6 +237,12 @@ export default function App() {
       />
 
       <main className="feed">
+        {debugError && (
+          <div style={{ background: '#7f1d1d', color: '#fecaca', padding: '12px 16px', fontSize: '0.9rem', borderBottom: '1px solid #f4212e' }}>
+            {debugError}
+          </div>
+        )}
+
         {view === 'profile' && selectedUserId ? (
           <UserViewer
             targetUserId={selectedUserId}
