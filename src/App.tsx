@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { supabase, Profile, Post, Role } from './supabaseClient';
-import { Home, ShieldAlert, LogOut, Trash2, Crown, User } from 'lucide-react';
-import UserViewer from './compnents/userviewer';
+import { supabase, Profile, Role } from './supabaseClient';
 import NavDrawer from './NavDrawer';
+import UserViewer from './compnents/userviewer';
+import PostCard from './compnents/PostCard';
+import { ExploreView, NotificationsView } from './compnents/ExploreAndAlerts';
 
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [view, setView] = useState<'feed' | 'admin' | 'profile'>('feed');
+  const [view, setView] = useState<'feed' | 'explore' | 'notifications' | 'profile' | 'admin'>('feed');
+  const [feedTab, setFeedTab] = useState<'all' | 'following'>('all');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
   const [email, setEmail] = useState('');
@@ -15,19 +17,21 @@ export default function App() {
   const [username, setUsername] = useState('');
   const [isSignUp, setIsSignUp] = useState(false);
 
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [posts, setPosts] = useState<any[]>([]);
+  const [followingIds, setFollowingIds] = useState<string[]>([]);
   const [newPost, setNewPost] = useState('');
   const [allUsers, setAllUsers] = useState<Profile[]>([]);
+  const [unreadCount, setUnreadCount] = useState<number>(0);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
-      if (session) fetchProfile(session.user.id);
+      if (session) initUserData(session.user.id);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
-      if (session) fetchProfile(session.user.id);
+      if (session) initUserData(session.user.id);
       else setProfile(null);
     });
 
@@ -35,17 +39,39 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
+  const initUserData = (userId: string) => {
+    fetchProfile(userId);
+    fetchFollowing(userId);
+    fetchUnreadCount(userId);
+  };
+
   const fetchProfile = async (userId: string) => {
     const { data } = await supabase.from('profiles').select('*').eq('id', userId).single();
     if (data) setProfile(data);
   };
 
+  const fetchFollowing = async (userId: string) => {
+    const { data } = await supabase
+      .from('follows')
+      .select('following_id')
+      .eq('follower_id', userId);
+    if (data) setFollowingIds(data.map((row: any) => row.following_id));
+  };
+  const fetchUnreadCount = async (userId: string) => {
+    const { count } = await supabase
+      .from('notifications')
+      .select('*', { count: 'exact', head: true })
+      .eq('recipient_id', userId)
+      .eq('is_read', false);
+    setUnreadCount(count || 0);
+  };
+
   const fetchPosts = async () => {
     const { data } = await supabase
       .from('posts')
-      .select('*, profiles(username, role)')
+      .select('*, profiles(username, role), likes(user_id), replies(id, content, user_id, created_at, profiles(username))')
       .order('created_at', { ascending: false });
-    if (data) setPosts(data as any);
+    if (data) setPosts(data);
   };
 
   const fetchAllUsers = async () => {
@@ -85,11 +111,6 @@ export default function App() {
       setNewPost('');
       fetchPosts();
     }
-  };
-
-  const handleDeletePost = async (postId: string) => {
-    await supabase.from('posts').delete().eq('id', postId);
-    fetchPosts();
   };
 
   const handleRoleChange = async (targetUserId: string, newRole: Role) => {
@@ -155,24 +176,31 @@ export default function App() {
     );
   }
 
+  const displayedPosts =
+    feedTab === 'following'
+      ? posts.filter((p) => followingIds.includes(p.user_id) || p.user_id === session.user.id)
+      : posts;
   return (
     <div className="layout">
-     <NavDrawer
-  profile={profile}
-  currentUserId={session.user.id}
-  view={view}
-  selectedUserId={selectedUserId}
-  isStaff={isStaff}
-  onNavigate={(newView) => {
-    setView(newView);
-    if (newView === 'feed') fetchPosts();
-    if (newView === 'admin') fetchAllUsers();
-  }}
-  onOpenOwnProfile={() => openUserProfile(session.user.id)}
-  onLogout={() => supabase.auth.signOut()}
-/>
-
-
+      <NavDrawer
+        profile={profile}
+        currentUserId={session.user.id}
+        view={view}
+        selectedUserId={selectedUserId}
+        isStaff={isStaff}
+        unreadCount={unreadCount}
+        onNavigate={(newView) => {
+          setView(newView);
+          if (newView === 'feed') {
+            fetchPosts();
+            fetchFollowing(session.user.id);
+          }
+          if (newView === 'admin') fetchAllUsers();
+          fetchUnreadCount(session.user.id);
+        }}
+        onOpenOwnProfile={() => openUserProfile(session.user.id)}
+        onLogout={() => supabase.auth.signOut()}
+      />
 
       <main className="feed">
         {view === 'profile' && selectedUserId ? (
@@ -183,12 +211,46 @@ export default function App() {
             onBack={() => {
               setView('feed');
               fetchPosts();
+              fetchFollowing(session.user.id);
             }}
+            onSelectUser={(uid) => openUserProfile(uid)}
             onProfileUpdated={() => fetchProfile(session.user.id)}
+          />
+        ) : view === 'explore' ? (
+          <ExploreView
+            currentUserId={session.user.id}
+            isStaff={isStaff}
+            onOpenProfile={openUserProfile}
+          />
+        ) : view === 'notifications' ? (
+          <NotificationsView
+            currentUserId={session.user.id}
+            onOpenProfile={openUserProfile}
+            onNotificationsRead={() => setUnreadCount(0)}
           />
         ) : view === 'feed' ? (
           <>
-            <div className="header">Home</div>
+            <div className="header" style={{ paddingBottom: '10px', flexDirection: 'column', alignItems: 'stretch', gap: '10px' }}>
+              <div>Home</div>
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <button
+                  className={`tab-pill ${feedTab === 'all' ? 'active' : ''}`}
+                  onClick={() => setFeedTab('all')}
+                >
+                  For You
+                </button>
+                <button
+                  className={`tab-pill ${feedTab === 'following' ? 'active' : ''}`}
+                  onClick={() => {
+                    setFeedTab('following');
+                    fetchFollowing(session.user.id);
+                  }}
+                >
+                  Following
+                </button>
+              </div>
+            </div>
+
             <div className="composer">
               <textarea
                 placeholder="What is happening?!"
@@ -201,37 +263,24 @@ export default function App() {
               </button>
             </div>
 
-            {posts.map((post) => (
-              <div key={post.id} className="post-card">
-                <div className="post-header">
-                  <div
-                    className="username"
-                    onClick={() => openUserProfile(post.user_id)}
-                    style={{ cursor: 'pointer' }}
-                    title={`View @${post.profiles?.username}'s profile`}
-                  >
-                    @{post.profiles?.username}
-                    {post.profiles?.role === 'owner' && <Crown size={16} color="#ffd400" />}
-                    {post.profiles?.role !== 'user' && (
-                      <span className={`badge badge-${post.profiles?.role}`}>
-                        {post.profiles?.role}
-                      </span>
-                    )}
-                  </div>
-
-                  {(isStaff || post.user_id === session.user.id) && (
-                    <button
-                      onClick={() => handleDeletePost(post.id)}
-                      style={{ background: 'none', border: 'none', color: '#71767b', cursor: 'pointer' }}
-                      title="Delete Post"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  )}
-                </div>
-                <p>{post.content}</p>
+            {displayedPosts.length === 0 ? (
+              <div style={{ padding: '40px 20px', textAlign: 'center', color: '#71767b' }}>
+                {feedTab === 'following'
+                  ? 'Follow people in Explore to see their posts here!'
+                  : 'No posts yet. Be the first to post!'}
               </div>
-            ))}
+            ) : (
+              displayedPosts.map((post) => (
+                <PostCard
+                  key={post.id}
+                  post={post}
+                  currentUserId={session.user.id}
+                  isStaff={isStaff}
+                  onOpenProfile={openUserProfile}
+                  onRefresh={fetchPosts}
+                />
+              ))
+            )}
           </>
         ) : (
           <>
@@ -247,7 +296,6 @@ export default function App() {
                     className="username"
                     onClick={() => openUserProfile(u.id)}
                     style={{ cursor: 'pointer' }}
-                    title={`View @${u.username}'s profile`}
                   >
                     @{u.username}
                     <span className={`badge badge-${u.role}`}>{u.role}</span>
