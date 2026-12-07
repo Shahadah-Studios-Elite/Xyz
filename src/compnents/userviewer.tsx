@@ -1,24 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { supabase, Role } from '../supabaseClient';
-import { ArrowLeft, Calendar, Crown, Edit3, Check, X, Trash2 } from 'lucide-react';
+import { ArrowLeft, Calendar, Crown, Edit3, Check, X, UserPlus, UserCheck } from 'lucide-react';
+import PostCard from './PostCard';
 
 interface UserViewerProps {
   targetUserId: string;
   currentUserId: string;
   isStaff: boolean;
   onBack: () => void;
+  onSelectUser: (userId: string) => void;
   onProfileUpdated: () => void;
-}
-
-interface FullProfile {
-  id: string;
-  username: string;
-  display_name?: string;
-  bio?: string;
-  banner_color?: string;
-  role: Role;
-  is_banned: boolean;
-  created_at: string;
 }
 
 export default function UserViewer({
@@ -26,11 +17,17 @@ export default function UserViewer({
   currentUserId,
   isStaff,
   onBack,
+  onSelectUser,
   onProfileUpdated,
 }: UserViewerProps) {
-  const [userProfile, setUserProfile] = useState<FullProfile | null>(null);
+  const [userProfile, setUserProfile] = useState<any>(null);
   const [userPosts, setUserPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [followersList, setFollowersList] = useState<any[]>([]);
+  const [followingList, setFollowingList] = useState<any[]>([]);
+  const [followModal, setFollowModal] = useState<'followers' | 'following' | null>(null);
 
   const [isEditing, setIsEditing] = useState(false);
   const [displayName, setDisplayName] = useState('');
@@ -43,6 +40,7 @@ export default function UserViewer({
   useEffect(() => {
     loadProfileAndPosts();
     setIsEditing(false);
+    setFollowModal(null);
   }, [targetUserId]);
 
   const loadProfileAndPosts = async () => {
@@ -62,12 +60,44 @@ export default function UserViewer({
 
     const { data: posts } = await supabase
       .from('posts')
-      .select('*, profiles(username, role)')
+      .select('*, profiles(username, role), likes(user_id), replies(id, content, user_id, created_at, profiles(username))')
       .eq('user_id', targetUserId)
       .order('created_at', { ascending: false });
 
     if (posts) setUserPosts(posts);
+    const { data: followers } = await supabase
+      .from('follows')
+      .select('follower_id, profiles!follows_follower_id_fkey(id, username, role)')
+      .eq('following_id', targetUserId);
+
+    const { data: following } = await supabase
+      .from('follows')
+      .select('following_id, profiles!follows_following_id_fkey(id, username, role)')
+      .eq('follower_id', targetUserId);
+
+    const fList = followers || [];
+    setFollowersList(fList);
+    setFollowingList(following || []);
+    setIsFollowing(fList.some((f: any) => f.follower_id === currentUserId));
     setLoading(false);
+  };
+
+  const handleToggleFollow = async () => {
+    if (isOwnProfile) return;
+    if (isFollowing) {
+      setIsFollowing(false);
+      await supabase
+        .from('follows')
+        .delete()
+        .eq('follower_id', currentUserId)
+        .eq('following_id', targetUserId);
+    } else {
+      setIsFollowing(true);
+      await supabase
+        .from('follows')
+        .insert({ follower_id: currentUserId, following_id: targetUserId });
+    }
+    loadProfileAndPosts();
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -94,22 +124,15 @@ export default function UserViewer({
     }
   };
 
-  const handleDeletePost = async (postId: string) => {
-    await supabase.from('posts').delete().eq('id', postId);
-    loadProfileAndPosts();
-  };
-
   if (loading) {
     return (
-      <div>
-        <div className="header">
-          <button
-            onClick={onBack}
-            style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px' }}
-          >
-            <ArrowLeft size={20} /> Loading Profile...
-          </button>
-        </div>
+      <div className="header">
+        <button
+          onClick={onBack}
+          style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px' }}
+        >
+          <ArrowLeft size={20} /> Loading Profile...
+        </button>
       </div>
     );
   }
@@ -120,7 +143,6 @@ export default function UserViewer({
     month: 'long',
     year: 'numeric',
   });
-
   return (
     <div>
       <div className="header" style={{ justifyContent: 'flex-start', gap: '16px' }}>
@@ -138,7 +160,6 @@ export default function UserViewer({
             justifyContent: 'center',
             cursor: 'pointer',
           }}
-          title="Back"
         >
           <ArrowLeft size={18} />
         </button>
@@ -156,7 +177,6 @@ export default function UserViewer({
         style={{
           height: '140px',
           background: `linear-gradient(135deg, ${userProfile.banner_color || '#1d9bf0'} 0%, #090a0f 100%)`,
-          position: 'relative',
           borderBottom: '1px solid #202327',
         }}
       />
@@ -177,30 +197,39 @@ export default function UserViewer({
               fontWeight: 900,
               color: userProfile.role === 'owner' ? '#ffd400' : '#1d9bf0',
               boxShadow: '0 6px 20px rgba(0,0,0,0.7)',
-              zIndex: 2,
             }}
           >
             {userProfile.role === 'owner' ? '♛' : userProfile.username.charAt(0).toUpperCase()}
           </div>
 
-          {isOwnProfile && !isEditing && (
+          {isOwnProfile ? (
+            !isEditing && (
+              <button
+                onClick={() => setIsEditing(true)}
+                style={{
+                  background: 'rgba(255,255,255,0.06)',
+                  color: '#fff',
+                  border: '1px solid #33383f',
+                  padding: '8px 16px',
+                  borderRadius: '9999px',
+                  fontWeight: 700,
+                  fontSize: '0.9rem',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                <Edit3 size={15} /> Edit Profile
+              </button>
+            )
+          ) : (
             <button
-              onClick={() => setIsEditing(true)}
-              style={{
-                background: 'rgba(255,255,255,0.06)',
-                color: '#fff',
-                border: '1px solid #33383f',
-                padding: '8px 16px',
-                borderRadius: '9999px',
-                fontWeight: 700,
-                fontSize: '0.9rem',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
+              onClick={handleToggleFollow}
+              className={isFollowing ? 'btn-following' : 'btn-primary'}
+              style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
             >
-              <Edit3 size={15} /> Edit Profile
+              {isFollowing ? <><UserCheck size={16} /> Following</> : <><UserPlus size={16} /> Follow</>}
             </button>
           )}
         </div>
@@ -219,8 +248,6 @@ export default function UserViewer({
             }}
           >
             <div style={{ fontWeight: 700, fontSize: '1rem', color: '#1d9bf0' }}>Edit Your Profile</div>
-
-            <label style={{ fontSize: '0.82rem', color: '#71767b' }}>Display Name</label>
             <input
               type="text"
               maxLength={32}
@@ -228,8 +255,6 @@ export default function UserViewer({
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="Display Name"
             />
-
-            <label style={{ fontSize: '0.82rem', color: '#71767b' }}>Bio</label>
             <textarea
               maxLength={160}
               value={bio}
@@ -246,8 +271,6 @@ export default function UserViewer({
                 outline: 'none',
               }}
             />
-
-            <label style={{ fontSize: '0.82rem', color: '#71767b' }}>Banner Accent Color</label>
             <div style={{ display: 'flex', gap: '10px' }}>
               {['#1d9bf0', '#ffd400', '#f4212e', '#10b981', '#8b5cf6', '#ec4899'].map((color) => (
                 <button
@@ -265,8 +288,7 @@ export default function UserViewer({
                 />
               ))}
             </div>
-
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '6px' }}>
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
               <button
                 type="button"
                 onClick={() => setIsEditing(false)}
@@ -310,43 +332,67 @@ export default function UserViewer({
               </p>
             )}
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#71767b', fontSize: '0.85rem', marginTop: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#71767b', fontSize: '0.85rem', marginTop: '6px' }}>
               <Calendar size={15} /> Joined {joinedDate}
             </div>
+
+            <div style={{ display: 'flex', gap: '18px', marginTop: '8px', fontSize: '0.92rem' }}>
+              <span
+                onClick={() => setFollowModal(followModal === 'following' ? null : 'following')}
+                style={{ cursor: 'pointer', color: '#71767b' }}
+              >
+                <strong style={{ color: '#fff' }}>{followingList.length}</strong> Following
+              </span>
+              <span
+                onClick={() => setFollowModal(followModal === 'followers' ? null : 'followers')}
+                style={{ cursor: 'pointer', color: '#71767b' }}
+              >
+                <strong style={{ color: '#fff' }}>{followersList.length}</strong> Followers
+              </span>
+            </div>
+
+            {followModal && (
+              <div style={{ marginTop: '10px', background: '#121418', border: '1px solid #202327', borderRadius: '14px', padding: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontWeight: 700, fontSize: '0.9rem', color: '#1d9bf0' }}>
+                  <span>{followModal === 'followers' ? 'Followers' : 'Following'}</span>
+                  <button onClick={() => setFollowModal(null)} style={{ background: 'none', border: 'none', color: '#71767b', cursor: 'pointer' }}>✕</button>
+                </div>
+                {(followModal === 'followers' ? followersList : followingList).length === 0 ? (
+                  <div style={{ color: '#71767b', fontSize: '0.85rem' }}>No users yet.</div>
+                ) : (
+                  (followModal === 'followers' ? followersList : followingList).map((item: any, idx: number) => {
+                    const u = item.profiles;
+                    if (!u) return null;
+                    return (
+                      <div
+                        key={idx}
+                        onClick={() => {
+                          setFollowModal(null);
+                          onSelectUser(u.id);
+                        }}
+                        style={{ padding: '8px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
+                      >
+                        <span style={{ fontWeight: 700, color: '#fff' }}>@{u.username}</span>
+                        {u.role !== 'user' && <span className={`badge badge-${u.role}`}>{u.role}</span>}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
 
       {userPosts.length === 0 ? (
-        <div style={{ padding: '40px 20px', textAlign: 'center', color: '#71767b' }}>
-          @{userProfile.username} hasn't posted anything yet.
-        </div>
-      ) : (
-        userPosts.map((post) => (
-          <div key={post.id} className="post-card">
-            <div className="post-header">
-              <div className="username">
-                @{post.profiles?.username}
-                {post.profiles?.role === 'owner' && <Crown size={16} color="#ffd400" />}
-                {post.profiles?.role !== 'user' && (
-                  <span className={`badge badge-${post.profiles?.role}`}>{post.profiles?.role}</span>
-                )}
-              </div>
+<div style={{ padding: '40px 20px', textAlign: 'center', color: '#71767b' }}>
+@{userProfile.username} hasn't posted anything yet.
 
-              {(isStaff || post.user_id === currentUserId) && (
-                <button
-                  onClick={() => handleDeletePost(post.id)}
-                  style={{ background: 'none', border: 'none', color: '#71767b', cursor: 'pointer' }}
-                  title="Delete Post"
-                >
-                  <Trash2 size={16} />
-                </button>
-              )}
-            </div>
-            <p>{post.content}</p>
-          </div>
-        ))
-      )}
-    </div>
-  );
+) : (
+userPosts.map((post) => (
+
+))
+)}
+
+);
 }
