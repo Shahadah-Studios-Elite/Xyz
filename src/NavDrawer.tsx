@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Profile } from './supabaseClient';
-import { Home, User, ShieldAlert, LogOut, Menu, X, Bell, Search } from 'lucide-react';
+import { Home, User, ShieldAlert, LogOut, Menu, X, Bell, Search, Mail } from 'lucide-react';
 
 interface NavDrawerProps {
   profile: Profile | null;
