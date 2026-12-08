@@ -79,7 +79,6 @@ export default function PostCard({
     onRefresh();
   };
 
-  // Transforme les #hashtags en liens bleus cliquables
   const renderContentWithHashtags = (text: string) => {
     const parts = text.split(/(#[a-zA-Z0-9_]+)/g);
     return parts.map((part, idx) => {
@@ -110,6 +109,9 @@ export default function PostCard({
     day: 'numeric',
   });
 
+  const isOwner = post.profiles?.role === 'owner';
+  const avatarSymbol = isOwner ? '♛' : post.profiles?.avatar || '🚀';
+
   return (
     <div className="post-card">
       <div className="post-header">
@@ -118,8 +120,25 @@ export default function PostCard({
           onClick={() => onOpenProfile(post.user_id)}
           style={{ cursor: 'pointer' }}
         >
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '30px',
+              height: '30px',
+              borderRadius: '50%',
+              background: isOwner ? '#2b1d00' : '#12161f',
+              border: isOwner ? '1px solid #ffd400' : '1px solid #2f3336',
+              color: isOwner ? '#ffd400' : '#fff',
+              fontSize: '0.95rem',
+              flexShrink: 0,
+            }}
+          >
+            {avatarSymbol}
+          </span>
           @{post.profiles?.username}
-          {post.profiles?.role === 'owner' && <Crown size={16} color="#ffd400" />}
+          {isOwner && <Crown size={16} color="#ffd400" />}
           {post.profiles?.role && post.profiles?.role !== 'user' && (
             <span className={`badge badge-${post.profiles.role}`}>{post.profiles.role}</span>
           )}
@@ -140,6 +159,26 @@ export default function PostCard({
       </div>
 
       <p>{renderContentWithHashtags(post.content)}</p>
+
+      {post.image_url && (
+        <div style={{ paddingLeft: '38px', marginTop: '6px' }}>
+          <img
+            src={post.image_url}
+            alt="Post attachment"
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).style.display = 'none';
+            }}
+            style={{
+              maxWidth: '100%',
+              maxHeight: '360px',
+              borderRadius: '14px',
+              border: '1px solid #202327',
+              objectFit: 'cover',
+              display: 'block',
+            }}
+          />
+        </div>
+      )}
 
       <div className="post-actions">
         <button
