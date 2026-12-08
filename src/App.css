@@ -378,9 +378,7 @@ select:focus, input:focus {
   margin-bottom: 8px;
 }
 
-/* =========================================
-   MOBILE & TABLET RESPONSIVE LAYOUT
-   ========================================= */
+
 @media (max-width: 768px) {
   .layout {
     flex-direction: column;
@@ -702,4 +700,33 @@ select:focus, input:focus {
 }
 .post-card .username::before {
   display: none !important;
+}
+/* Fix squashed Owner/Staff badge in the sidebar footer */
+.drawer-footer .username {
+  flex-wrap: wrap;
+  row-gap: 6px;
+  word-break: break-word;
+}
+
+.drawer-footer .badge {
+  flex-shrink: 0;
+}
+
+/* Load More Comments button */
+.load-more-comments-btn {
+  background: rgba(29, 155, 240, 0.12);
+  color: var(--accent);
+  border: 1px solid rgba(29, 155, 240, 0.3);
+  padding: 6px 14px;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  align-self: flex-start;
+  margin-top: 4px;
+  transition: background 0.2s;
+}
+
+.load-more-comments-btn:hover {
+  background: rgba(29, 155, 240, 0.22);
 }
