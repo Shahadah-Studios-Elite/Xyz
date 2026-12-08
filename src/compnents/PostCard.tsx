@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { supabase } from '../supabaseClient';
+import { containsProfanity } from '../profanity';
 import { Heart, MessageCircle, Trash2, Crown, Send } from 'lucide-react';
 
 interface PostCardProps {
@@ -52,6 +53,12 @@ export default function PostCard({
   const handleAddReply = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!replyText.trim() || sendingReply) return;
+
+    if (containsProfanity(replyText)) {
+      alert('Your reply contains inappropriate language.');
+      return;
+    }
+
     setSendingReply(true);
 
     const { error } = await supabase.from('replies').insert({
