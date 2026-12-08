@@ -4,12 +4,13 @@ import NavDrawer from './NavDrawer';
 import UserViewer from './compnents/userviewer';
 import PostCard from './compnents/PostCard';
 import { ExploreView, NotificationsView } from './compnents/ExploreAndAlerts';
+import DirectMessages from './compnents/DirectMessages';
 import { Image as ImageIcon, Crown } from 'lucide-react';
 
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [view, setView] = useState<'feed' | 'explore' | 'notifications' | 'profile' | 'admin'>('feed');
+  const [view, setView] = useState<'feed' | 'explore' | 'notifications' | 'messages' | 'profile' | 'admin'>('feed');
   const [feedTab, setFeedTab] = useState<'all' | 'following'>('all');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [exploreQuery, setExploreQuery] = useState<string>('');
@@ -29,7 +30,6 @@ export default function App() {
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [debugError, setDebugError] = useState<string | null>(null);
-
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
@@ -55,6 +55,7 @@ export default function App() {
       window.removeEventListener('hashchange', handleHashChange);
     };
   }, []);
+
   const checkUrlForUserProfile = async () => {
     const hash = window.location.hash;
     const match = hash.match(/^#\/users\/([^/]+)/);
@@ -84,7 +85,6 @@ export default function App() {
     const { data } = await supabase.from('profiles').select('*').eq('id', userId).single();
     if (data) setProfile(data);
   };
-
   const fetchFollowing = async (userId: string) => {
     const { data } = await supabase
       .from('follows')
@@ -148,7 +148,6 @@ export default function App() {
     const { data } = await supabase.from('profiles').select('*').order('created_at', { ascending: true });
     if (data) setAllUsers(data);
   };
-
   const openUserProfile = async (userId: string) => {
     setSelectedUserId(userId);
     setView('profile');
@@ -157,6 +156,7 @@ export default function App() {
       window.history.replaceState(null, '', `#/users/${encodeURIComponent(data.username)}`);
     }
   };
+
   const openUserProfileByUsername = async (targetUsername: string) => {
     const clean = targetUsername.replace(/^@/, '');
     const found = allUsers.find((u) => u.username.toLowerCase() === clean.toLowerCase());
@@ -227,7 +227,6 @@ export default function App() {
       await fetchPosts();
     }
   };
-
   const handleRoleChange = async (targetUserId: string, newRole: Role) => {
     const { error } = await supabase
       .from('profiles')
@@ -304,6 +303,7 @@ export default function App() {
           .filter((u) => u.username.toLowerCase().includes(mentionQuery))
           .slice(0, 5)
       : [];
+
   return (
     <div className="layout">
       <NavDrawer
@@ -317,6 +317,7 @@ export default function App() {
           setView(newView);
           window.history.replaceState(null, '', '#/');
           if (newView === 'explore') setExploreQuery('');
+          if (newView === 'messages') fetchAllUsers();
           if (newView === 'feed') {
             setFeedVisibleCount(5);
             fetchPosts();
@@ -364,6 +365,11 @@ export default function App() {
             onOpenProfile={openUserProfile}
             onNotificationsRead={() => setUnreadCount(0)}
           />
+        ) : view === 'messages' ? (
+          <DirectMessages
+            currentUsername={profile?.username || ''}
+            allUsers={allUsers}
+          />
         ) : view === 'feed' ? (
           <>
             <div className="header" style={{ paddingBottom: '10px', flexDirection: 'column', alignItems: 'stretch', gap: '10px' }}>
@@ -399,7 +405,6 @@ export default function App() {
                 onChange={(e) => handleComposerChange(e.target.value)}
               />
 
-              {/* Live @Mention Autocomplete Dropdown */}
               {mentionQuery !== null && mentionMatches.length > 0 && (
                 <div
                   style={{
@@ -465,6 +470,7 @@ export default function App() {
                   })}
                 </div>
               )}
+
               {showImageInput && (
                 <input
                   type="url"
