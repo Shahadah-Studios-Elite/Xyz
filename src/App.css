@@ -744,3 +744,18 @@ input {
   position: relative;
   z-index: 15;
 }
+.composer textarea {
+  display: block !important;
+  width: 100% !important;
+  min-height: 95px !important;
+  height: auto !important;
+  padding: 10px 4px !important;
+  font-size: 1.15rem !important;
+  line-height: 1.5 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background: transparent !important;
+  overflow-y: auto !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
