@@ -730,3 +730,17 @@ select:focus, input:focus {
 .load-more-comments-btn:hover {
   background: rgba(29, 155, 240, 0.22);
 }
+.composer textarea,
+.composer input,
+textarea,
+input {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #1d9bf0 !important;
+  opacity: 1 !important;
+}
+
+.composer {
+  position: relative;
+  z-index: 15;
+}
