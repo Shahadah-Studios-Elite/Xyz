@@ -27,6 +27,7 @@ export default function PostCard({
   const [likeCount, setLikeCount] = useState<number>(likesList.length);
 
   const [showReplies, setShowReplies] = useState<boolean>(false);
+  const [visibleRepliesCount, setVisibleRepliesCount] = useState<number>(5);
   const [replyText, setReplyText] = useState<string>('');
   const [sendingReply, setSendingReply] = useState<boolean>(false);
 
@@ -61,10 +62,11 @@ export default function PostCard({
 
     setSendingReply(false);
     if (error) {
-      alert('Impossible de répondre (compte banni ou erreur).');
+      alert('Could not send reply (You may be banned).');
     } else {
       setReplyText('');
       setShowReplies(true);
+      setVisibleRepliesCount((prev) => prev + 1);
       onRefresh();
     }
   };
@@ -111,6 +113,7 @@ export default function PostCard({
 
   const isOwner = post.profiles?.role === 'owner';
   const avatarSymbol = isOwner ? '♛' : post.profiles?.avatar || '🚀';
+  const shownReplies = repliesList.slice(0, visibleRepliesCount);
 
   return (
     <div className="post-card">
@@ -183,7 +186,10 @@ export default function PostCard({
       <div className="post-actions">
         <button
           className={`action-btn ${showReplies ? 'active-reply' : ''}`}
-          onClick={() => setShowReplies(!showReplies)}
+          onClick={() => {
+            if (!showReplies) setVisibleRepliesCount(5);
+            setShowReplies(!showReplies);
+          }}
         >
           <MessageCircle size={17} />
           <span>{repliesList.length}</span>
@@ -218,29 +224,41 @@ export default function PostCard({
               No replies yet. Start the conversation!
             </div>
           ) : (
-            repliesList.map((rep: any) => (
-              <div key={rep.id} className="reply-item">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span
-                    onClick={() => onOpenProfile(rep.user_id)}
-                    style={{ fontWeight: 700, fontSize: '0.88rem', cursor: 'pointer', color: '#fff' }}
-                  >
-                    @{rep.profiles?.username || 'user'}
-                  </span>
-                  {(isStaff || rep.user_id === currentUserId) && (
-                    <button
-                      onClick={() => handleDeleteReply(rep.id)}
-                      style={{ background: 'none', border: 'none', color: '#71767b', cursor: 'pointer' }}
+            <>
+              {shownReplies.map((rep: any) => (
+                <div key={rep.id} className="reply-item">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span
+                      onClick={() => onOpenProfile(rep.user_id)}
+                      style={{ fontWeight: 700, fontSize: '0.88rem', cursor: 'pointer', color: '#fff' }}
                     >
-                      <Trash2 size={13} />
-                    </button>
-                  )}
+                      @{rep.profiles?.username || 'user'}
+                    </span>
+                    {(isStaff || rep.user_id === currentUserId) && (
+                      <button
+                        onClick={() => handleDeleteReply(rep.id)}
+                        style={{ background: 'none', border: 'none', color: '#71767b', cursor: 'pointer' }}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
+                  </div>
+                  <div style={{ fontSize: '0.92rem', color: '#d1d5db', marginTop: '3px' }}>
+                    {renderContentWithHashtags(rep.content)}
+                  </div>
                 </div>
-                <div style={{ fontSize: '0.92rem', color: '#d1d5db', marginTop: '3px' }}>
-                  {renderContentWithHashtags(rep.content)}
-                </div>
-              </div>
-            ))
+              ))}
+
+              {visibleRepliesCount < repliesList.length && (
+                <button
+                  type="button"
+                  className="load-more-comments-btn"
+                  onClick={() => setVisibleRepliesCount((prev) => prev + 5)}
+                >
+                  Load More Comments ({repliesList.length - visibleRepliesCount} remaining)
+                </button>
+              )}
+            </>
           )}
         </div>
       )}
