@@ -4,7 +4,10 @@ import { Bot, X, Send, Sparkles } from 'lucide-react';
 interface ZyxbotProps {
   username?: string;
   role?: string;
+  totalPosts?: number;
+  allUsers?: any[];
   onNavigate?: (view: any) => void;
+  onPostAnnouncement?: (text: string) => Promise<void>;
 }
 
 interface BotMessage {
@@ -13,21 +16,29 @@ interface BotMessage {
   text: string;
 }
 
-const QUICK_PROMPTS = [
-  'How do DMs work?',
-  'Who owns Xyz?',
-  'How do I customize my profile?',
-  'Tell me a fun fact!',
-];
+export default function Zyxbot({
+  username,
+  role,
+  totalPosts = 0,
+  allUsers = [],
+  onNavigate,
+  onPostAnnouncement,
+}: ZyxbotProps) {
+  const isOwner = role === 'owner';
 
-export default function Zyxbot({ username, role, onNavigate }: ZyxbotProps) {
+  const quickPrompts = isOwner
+    ? ['/stats', '/staff', 'How do DMs work?', 'Tell me a fun fact!']
+    : ['How do DMs work?', 'Who owns Xyz?', 'How do Avatar Frames work?', 'Tell me a fun fact!'];
+
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<BotMessage[]>([
     {
       id: 'welcome',
       sender: 'zyx',
-      text: `Hey${username ? ` @${username}` : ''}! I'm Zyx, the official Xyz mascot bot. Ask me anything about Xyz features or tap a prompt below!`,
+      text: isOwner
+        ? `Welcome back, Owner @${username}! Owner commands unlocked: type /stats, /users, /staff, or /announce <message>.`
+        : `Hey${username ? ` @${username}` : ''}! I'm Zyx, the official Xyz mascot bot. Ask me anything about Xyz features or tap a prompt below!`,
     },
   ]);
 
@@ -39,20 +50,60 @@ export default function Zyxbot({ username, role, onNavigate }: ZyxbotProps) {
     }
   }, [messages, isOpen]);
 
-  const generateZyxReply = (rawText: string): string => {
-    const q = rawText.toLowerCase().trim();
+  const generateZyxReply = async (rawText: string): Promise<string> => {
+    const trimmed = rawText.trim();
+    const q = trimmed.toLowerCase();
+
+    // Owner-only commands
+    if (trimmed.startsWith('/')) {
+      if (!isOwner) {
+        return 'Access denied: Slash commands are restricted to the Xyz Owner (@Shahadah_Studios).';
+      }
+
+      if (q === '/stats') {
+        const bannedCount = allUsers.filter((u) => u.is_banned).length;
+        return `Xyz Live Stats: ${allUsers.length} registered users (${bannedCount} banned) and ${totalPosts} total posts on the network.`;
+      }
+
+      if (q === '/users') {
+        const names = allUsers.slice(0, 15).map((u) => `@${u.username}`).join(', ');
+        return `Recent Users (${allUsers.length} total): ${names || 'None yet'}`;
+      }
+
+      if (q === '/staff') {
+        const staffMembers = allUsers
+          .filter((u) => ['owner', 'admin', 'moderator'].includes(u.role))
+          .map((u) => `@${u.username} (${u.role.toUpperCase()})`)
+          .join(', ');
+        return `Active Xyz Staff: ${staffMembers || 'Only Owner'}`;
+      }
+
+      if (q.startsWith('/announce ')) {
+        const announcementText = trimmed.slice(10).trim();
+        if (!announcementText) {
+          return 'Usage: /announce Your official message here';
+        }
+        if (onPostAnnouncement) {
+          await onPostAnnouncement(`[OFFICIAL ANNOUNCEMENT] ${announcementText}`);
+          return 'Official announcement published to the main feed!';
+        }
+        return 'Announcement handler not connected.';
+      }
+
+      return 'Available Owner Commands: /stats, /users, /staff, /announce <text>';
+    }
 
     if (q.includes('who are you') || q.includes('zyx')) {
-      return "I'm Zyx, your pitch-black cyber mascot on Xyz! I'm here to help you explore feeds, connect with friends, and keep the vibes clean.";
+      return "I'm Zyx, your pitch-black cyber mascot on Xyz! I help you explore feeds, connect with friends, and keep the vibes clean.";
     }
     if (q.includes('owner') || q.includes('creator') || q.includes('shahadah')) {
       return 'Xyz was created and is owned by @Shahadah_Studios, rocking the exclusive Gold Crown! Admins and Moderators help keep the community running smoothly.';
     }
     if (q.includes('dm') || q.includes('message') || q.includes('peer')) {
-      return 'Direct Messages on Xyz run 100% peer-to-peer via PeerJS! Open the Messages tab in the menu, pick anyone online, and chat live with zero server storage.';
+      return 'Direct Messages on Xyz run 100% peer-to-peer via PeerJS! You can send live messages and image files directly between browsers with zero database storage.';
     }
-    if (q.includes('profile') || q.includes('avatar') || q.includes('banner')) {
-      return 'Head to your Profile page and click "Edit Profile" to pick a custom avatar, set your display name, write a bio, and choose a banner accent color!';
+    if (q.includes('frame') || q.includes('profile') || q.includes('avatar') || q.includes('banner')) {
+      return 'Open your Profile and click "Edit Profile" to pick an avatar, equip a glowing Avatar Frame (Gold, Neon Blue, Emerald, Cyber Purple, Crimson), and set your bio!';
     }
     if (q.includes('hashtag') || q.includes('#') || q.includes('explore')) {
       return 'Type any #hashtag in your posts to turn it into a clickable blue link, or visit Explore to search trending posts and people!';
@@ -60,25 +111,21 @@ export default function Zyxbot({ username, role, onNavigate }: ZyxbotProps) {
     if (q.includes('mention') || q.includes('@')) {
       return 'Type @ followed by a username while writing a post—my live autocomplete menu will pop up so you can tag friends in one tap.';
     }
-    if (q.includes('swear') || q.includes('rule') || q.includes('ban')) {
-      return 'Xyz keeps things friendly with an automatic profanity filter across posts, replies, and DMs. Staff can also moderate posts and manage accounts.';
-    }
     if (q.includes('fact') || q.includes('joke')) {
       const facts = [
         'Fun fact: Pure #000000 black pixels actually turn completely off on OLED screens, saving battery while looking sleek!',
-        'Fun fact: Your Xyz DMs travel straight from browser to browser over WebRTC without ever touching a database!',
+        'Fun fact: Your Xyz DMs and DM image uploads travel straight from browser to browser over WebRTC without ever touching a database!',
         'Fun fact: Xyz is powered by React, TypeScript, Supabase, PeerJS, and pure pitch-black energy.',
       ];
       return facts[Math.floor(Math.random() * facts.length)];
     }
-    if (q.includes('hello') || q.includes('hi') || q.includes('hey')) {
-      return `Hey there${username ? ` @${username}` : ''}! Ready to post something awesome on Xyz today?`;
-    }
 
-    return "Beep boop! Try asking me about DMs, profiles, #hashtags, @mentions, or who owns Xyz—or click one of the quick buttons below!";
+    return isOwner
+      ? 'Owner mode active! Try /stats, /users, /staff, or /announce <message>.'
+      : "Beep boop! Ask me about DMs, Avatar Frames, #hashtags, @mentions, or tap one of the quick buttons below!";
   };
 
-  const handleSend = (textToSend?: string) => {
+  const handleSend = async (textToSend?: string) => {
     const content = (textToSend ?? input).trim();
     if (!content) return;
 
@@ -88,14 +135,16 @@ export default function Zyxbot({ username, role, onNavigate }: ZyxbotProps) {
       text: content,
     };
 
+    if (!textToSend) setInput('');
+    const replyText = await generateZyxReply(content);
+
     const botMsg: BotMessage = {
       id: crypto.randomUUID(),
       sender: 'zyx',
-      text: generateZyxReply(content),
+      text: replyText,
     };
 
     setMessages((prev) => [...prev, userMsg, botMsg]);
-    if (!textToSend) setInput('');
   };
   return (
     <>
@@ -174,7 +223,9 @@ export default function Zyxbot({ username, role, onNavigate }: ZyxbotProps) {
                 <div style={{ fontWeight: 800, fontSize: '0.98rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '5px' }}>
                   Zyx <Sparkles size={13} color="#ffd400" />
                 </div>
-                <div style={{ fontSize: '0.74rem', color: '#10b981' }}>● Xyz Official Mascot</div>
+                <div style={{ fontSize: '0.74rem', color: '#10b981' }}>
+                  {isOwner ? '● Owner Console Ready' : '● Xyz Official Mascot'}
+                </div>
               </div>
             </div>
 
@@ -240,7 +291,7 @@ export default function Zyxbot({ username, role, onNavigate }: ZyxbotProps) {
               overflowX: 'auto',
             }}
           >
-            {QUICK_PROMPTS.map((prompt) => (
+            {quickPrompts.map((prompt) => (
               <button
                 key={prompt}
                 type="button"
@@ -277,7 +328,7 @@ export default function Zyxbot({ username, role, onNavigate }: ZyxbotProps) {
           >
             <input
               type="text"
-              placeholder="Ask Zyx anything..."
+              placeholder={isOwner ? 'Ask Zyx or type /stats...' : 'Ask Zyx anything...'}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               style={{
