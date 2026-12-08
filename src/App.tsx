@@ -685,11 +685,21 @@ export default function App() {
         )}
       </main>
 
-      <Zyxbot
-        username={profile?.username}
-        role={profile?.role}
-        onNavigate={(newView) => setView(newView)}
-      />
+   <Zyxbot
+     username={profile?.username}
+     role={profile?.role}
+     totalPosts={posts.length}
+     allUsers={allUsers}
+     onNavigate={(newView) => setView(newView)}
+     onPostAnnouncement={async (text) => {
+       await supabase.from('posts').insert({
+         content: text.slice(0, 280),
+         user_id: session.user.id,
+       });
+       await fetchPosts();
+     }}
+   />
+
     </div>
   );
 }
