@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase, Profile, Role } from './supabaseClient';
+import { containsProfanity } from './profanity';
 import LandingPage from './LandingPage';
 import NavDrawer from './NavDrawer';
 import UserViewer from './compnents/userviewer';
@@ -202,6 +203,10 @@ export default function App() {
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSignUp) {
+      if (containsProfanity(username)) {
+        alert('That username is not allowed.');
+        return;
+      }
       const { error } = await supabase.auth.signUp({
         email,
         password,
@@ -217,6 +222,10 @@ export default function App() {
 
   const handleCreatePost = async () => {
     if (!newPost.trim() || !session) return;
+    if (containsProfanity(newPost)) {
+      alert('Your post contains inappropriate language and cannot be published.');
+      return;
+    }
     const { error } = await supabase.from('posts').insert({
       content: newPost.trim(),
       image_url: imageUrl.trim() || null,
