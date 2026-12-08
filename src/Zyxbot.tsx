@@ -28,7 +28,7 @@ export default function Zyxbot({
 
   const quickPrompts = isOwner
     ? ['/stats', '/staff', 'How do DMs work?', 'Tell me a fun fact!']
-    : ['How do DMs work?', 'Who owns Xyz?', 'How do Avatar Frames work?', 'Tell me a fun fact!'];
+    : ['How do DMs work?', 'Who owns Xyz?',  'Tell me a fun fact!'];
 
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -103,7 +103,7 @@ export default function Zyxbot({
       return 'Direct Messages on Xyz run 100% peer-to-peer via PeerJS! You can send live messages and image files directly between browsers with zero database storage.';
     }
     if (q.includes('frame') || q.includes('profile') || q.includes('avatar') || q.includes('banner')) {
-      return 'Open your Profile and click "Edit Profile" to pick an avatar, equip a glowing Avatar Frame (Gold, Neon Blue, Emerald, Cyber Purple, Crimson), and set your bio!';
+      return 'Open your Profile and click "Edit Profile" to pick an avatar and set your bio!';
     }
     if (q.includes('hashtag') || q.includes('#') || q.includes('explore')) {
       return 'Type any #hashtag in your posts to turn it into a clickable blue link, or visit Explore to search trending posts and people!';
