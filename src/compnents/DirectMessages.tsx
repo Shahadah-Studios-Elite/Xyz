@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Peer, { DataConnection } from 'peerjs';
+import { containsProfanity } from '../profanity';
 import { Send, Wifi, WifiOff, UserCheck, Crown } from 'lucide-react';
 
 interface DirectMessagesProps {
@@ -93,6 +94,11 @@ export default function DirectMessages({ currentUsername, allUsers }: DirectMess
     e.preventDefault();
     if (!draft.trim() || !selectedUser || !peerRef.current) return;
 
+    if (containsProfanity(draft)) {
+      alert('Message blocked by Xyz profanity filter.');
+      return;
+    }
+
     const key = selectedUser.toLowerCase();
     const text = draft.trim();
     const msgObj: ChatMessage = {
@@ -157,7 +163,6 @@ export default function DirectMessages({ currentUsername, allUsers }: DirectMess
         </div>
       </div>
 
-      {/* User Picker Strip */}
       <div
         style={{
           padding: '14px 16px',
@@ -189,7 +194,6 @@ export default function DirectMessages({ currentUsername, allUsers }: DirectMess
         )}
       </div>
 
-      {/* Chat Area */}
       {!selectedUser ? (
         <div style={{ padding: '60px 20px', textAlign: 'center', color: '#71767b' }}>
           Select a user above to start a live peer-to-peer chat!
