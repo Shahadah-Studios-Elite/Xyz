@@ -4,6 +4,7 @@ import NavDrawer from './NavDrawer';
 import UserViewer from './compnents/userviewer';
 import PostCard from './compnents/PostCard';
 import { ExploreView, NotificationsView } from './compnents/ExploreAndAlerts';
+import { Image as ImageIcon } from 'lucide-react';
 
 export default function App() {
   const [session, setSession] = useState<any>(null);
@@ -11,6 +12,7 @@ export default function App() {
   const [view, setView] = useState<'feed' | 'explore' | 'notifications' | 'profile' | 'admin'>('feed');
   const [feedTab, setFeedTab] = useState<'all' | 'following'>('all');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [exploreQuery, setExploreQuery] = useState<string>('');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -20,6 +22,8 @@ export default function App() {
   const [posts, setPosts] = useState<any[]>([]);
   const [followingIds, setFollowingIds] = useState<string[]>([]);
   const [newPost, setNewPost] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [showImageInput, setShowImageInput] = useState(false);
   const [allUsers, setAllUsers] = useState<Profile[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [debugError, setDebugError] = useState<string | null>(null);
@@ -27,7 +31,10 @@ export default function App() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
-      if (session) initUserData(session.user.id);
+      if (session) {
+        initUserData(session.user.id);
+        checkUrlForUserProfile();
+      }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -36,9 +43,31 @@ export default function App() {
       else setProfile(null);
     });
 
+    const handleHashChange = () => checkUrlForUserProfile();
+    window.addEventListener('hashchange', handleHashChange);
+
     fetchPosts();
-    return () => subscription.unsubscribe();
+    return () => {
+      subscription.unsubscribe();
+      window.removeEventListener('hashchange', handleHashChange);
+    };
   }, []);
+  const checkUrlForUserProfile = async () => {
+    const hash = window.location.hash;
+    const match = hash.match(/^#\/users\/([^/]+)/);
+    if (match && match[1]) {
+      const targetUsername = decodeURIComponent(match[1]);
+      const { data } = await supabase
+        .from('profiles')
+        .select('id')
+        .ilike('username', targetUsername)
+        .single();
+      if (data) {
+        setSelectedUserId(data.id);
+        setView('profile');
+      }
+    }
+  };
 
   const initUserData = (userId: string) => {
     fetchProfile(userId);
@@ -59,6 +88,7 @@ export default function App() {
       .eq('follower_id', userId);
     if (data) setFollowingIds(data.map((row: any) => row.following_id));
   };
+
   const fetchUnreadCount = async (userId: string) => {
     const { count } = await supabase
       .from('notifications')
@@ -80,14 +110,17 @@ export default function App() {
       return;
     }
 
-    const { data: profs } = await supabase.from('profiles').select('id, username, role');
+    const { data: profs } = await supabase.from('profiles').select('id, username, role, avatar');
     const { data: allLikes } = await supabase.from('likes').select('user_id, post_id');
-    const { data: allReplies } = await supabase.from('replies').select('*').order('created_at', { ascending: true });
+    const { data: allReplies } = await supabase
+      .from('replies')
+      .select('*')
+      .order('created_at', { ascending: true });
 
     const profMap = new Map((profs || []).map((p: any) => [p.id, p]));
 
     const enriched = (rawPosts || []).map((post: any) => {
-      const author = profMap.get(post.user_id) || { username: 'utilisateur', role: 'user' };
+      const author = profMap.get(post.user_id) || { username: 'utilisateur', role: 'user', avatar: '🚀' };
       const postLikes = (allLikes || []).filter((l: any) => l.post_id === post.id);
       const postReplies = (allReplies || [])
         .filter((r: any) => r.post_id === post.id)
@@ -106,15 +139,24 @@ export default function App() {
 
     setPosts(enriched);
   };
-
   const fetchAllUsers = async () => {
     const { data } = await supabase.from('profiles').select('*').order('created_at', { ascending: true });
     if (data) setAllUsers(data);
   };
 
-  const openUserProfile = (userId: string) => {
+  const openUserProfile = async (userId: string) => {
     setSelectedUserId(userId);
     setView('profile');
+    const { data } = await supabase.from('profiles').select('username').eq('id', userId).single();
+    if (data?.username) {
+      window.history.replaceState(null, '', `#/users/${encodeURIComponent(data.username)}`);
+    }
+  };
+
+  const handleSearchHashtag = (tag: string) => {
+    setExploreQuery(tag);
+    setView('explore');
+    window.history.replaceState(null, '', '#/');
   };
 
   const handleAuth = async (e: React.FormEvent) => {
@@ -137,12 +179,15 @@ export default function App() {
     if (!newPost.trim() || !session) return;
     const { error } = await supabase.from('posts').insert({
       content: newPost.trim(),
+      image_url: imageUrl.trim() || null,
       user_id: session.user.id,
     });
     if (error) {
       setDebugError('Erreur de publication : ' + error.message);
     } else {
       setNewPost('');
+      setImageUrl('');
+      setShowImageInput(false);
       await fetchPosts();
     }
   };
@@ -225,6 +270,8 @@ export default function App() {
         unreadCount={unreadCount}
         onNavigate={(newView) => {
           setView(newView);
+          window.history.replaceState(null, '', '#/');
+          if (newView === 'explore') setExploreQuery('');
           if (newView === 'feed') {
             fetchPosts();
             fetchFollowing(session.user.id);
@@ -250,6 +297,7 @@ export default function App() {
             isStaff={isStaff}
             onBack={() => {
               setView('feed');
+              window.history.replaceState(null, '', '#/');
               fetchPosts();
               fetchFollowing(session.user.id);
             }}
@@ -260,6 +308,7 @@ export default function App() {
           <ExploreView
             currentUserId={session.user.id}
             isStaff={isStaff}
+            initialQuery={exploreQuery}
             onOpenProfile={openUserProfile}
           />
         ) : view === 'notifications' ? (
@@ -293,14 +342,51 @@ export default function App() {
 
             <div className="composer">
               <textarea
-                placeholder="What is happening?"
+                placeholder="What is happening?! (Use #hashtags)"
                 maxLength={280}
                 value={newPost}
                 onChange={(e) => setNewPost(e.target.value)}
               />
-              <button className="btn-primary" onClick={handleCreatePost}>
-                Post
-              </button>
+
+              {showImageInput && (
+                <input
+                  type="url"
+                  placeholder="Paste image URL (https://...)"
+                  value={imageUrl}
+                  onChange={(e) => setImageUrl(e.target.value)}
+                />
+              )}
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowImageInput(!showImageInput)}
+                    style={{
+                      background: 'rgba(29, 155, 240, 0.12)',
+                      border: 'none',
+                      color: '#1d9bf0',
+                      padding: '6px 12px',
+                      borderRadius: '9999px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      cursor: 'pointer',
+                      fontSize: '0.85rem',
+                      fontWeight: 700,
+                    }}
+                  >
+                    <ImageIcon size={16} /> Image URL
+                  </button>
+                  <span style={{ fontSize: '0.82rem', color: newPost.length >= 260 ? '#f4212e' : '#71767b' }}>
+                    {newPost.length} / 280
+                  </span>
+                </div>
+
+                <button className="btn-primary" onClick={handleCreatePost}>
+                  Post
+                </button>
+              </div>
             </div>
 
             {displayedPosts.length === 0 ? (
@@ -317,6 +403,7 @@ export default function App() {
                   currentUserId={session.user.id}
                   isStaff={isStaff}
                   onOpenProfile={openUserProfile}
+                  onSearchTag={handleSearchHashtag}
                   onRefresh={fetchPosts}
                 />
               ))
