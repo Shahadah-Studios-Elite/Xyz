@@ -4,7 +4,7 @@ import NavDrawer from './NavDrawer';
 import UserViewer from './compnents/userviewer';
 import PostCard from './compnents/PostCard';
 import { ExploreView, NotificationsView } from './compnents/ExploreAndAlerts';
-import { Image as ImageIcon } from 'lucide-react';
+import { Image as ImageIcon, Crown } from 'lucide-react';
 
 export default function App() {
   const [session, setSession] = useState<any>(null);
@@ -13,6 +13,7 @@ export default function App() {
   const [feedTab, setFeedTab] = useState<'all' | 'following'>('all');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [exploreQuery, setExploreQuery] = useState<string>('');
+  const [feedVisibleCount, setFeedVisibleCount] = useState<number>(5);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -24,7 +25,8 @@ export default function App() {
   const [newPost, setNewPost] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [showImageInput, setShowImageInput] = useState(false);
-  const [allUsers, setAllUsers] = useState<Profile[]>([]);
+  const [allUsers, setAllUsers] = useState<any[]>([]);
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [debugError, setDebugError] = useState<string | null>(null);
 
@@ -47,6 +49,7 @@ export default function App() {
     window.addEventListener('hashchange', handleHashChange);
 
     fetchPosts();
+    fetchAllUsers();
     return () => {
       subscription.unsubscribe();
       window.removeEventListener('hashchange', handleHashChange);
@@ -74,6 +77,7 @@ export default function App() {
     fetchFollowing(userId);
     fetchUnreadCount(userId);
     fetchPosts();
+    fetchAllUsers();
   };
 
   const fetchProfile = async (userId: string) => {
@@ -106,7 +110,7 @@ export default function App() {
       .order('created_at', { ascending: false });
 
     if (postErr) {
-      setDebugError('Erreur de lecture des posts : ' + postErr.message);
+      setDebugError('Error loading posts: ' + postErr.message);
       return;
     }
 
@@ -120,13 +124,13 @@ export default function App() {
     const profMap = new Map((profs || []).map((p: any) => [p.id, p]));
 
     const enriched = (rawPosts || []).map((post: any) => {
-      const author = profMap.get(post.user_id) || { username: 'utilisateur', role: 'user', avatar: '🚀' };
+      const author = profMap.get(post.user_id) || { username: 'user', role: 'user', avatar: '🚀' };
       const postLikes = (allLikes || []).filter((l: any) => l.post_id === post.id);
       const postReplies = (allReplies || [])
         .filter((r: any) => r.post_id === post.id)
         .map((r: any) => ({
           ...r,
-          profiles: profMap.get(r.user_id) || { username: 'utilisateur' },
+          profiles: profMap.get(r.user_id) || { username: 'user' },
         }));
 
       return {
@@ -139,6 +143,7 @@ export default function App() {
 
     setPosts(enriched);
   };
+
   const fetchAllUsers = async () => {
     const { data } = await supabase.from('profiles').select('*').order('created_at', { ascending: true });
     if (data) setAllUsers(data);
@@ -151,6 +156,36 @@ export default function App() {
     if (data?.username) {
       window.history.replaceState(null, '', `#/users/${encodeURIComponent(data.username)}`);
     }
+  };
+  const openUserProfileByUsername = async (targetUsername: string) => {
+    const clean = targetUsername.replace(/^@/, '');
+    const found = allUsers.find((u) => u.username.toLowerCase() === clean.toLowerCase());
+    if (found) {
+      openUserProfile(found.id);
+      return;
+    }
+    const { data } = await supabase
+      .from('profiles')
+      .select('id')
+      .ilike('username', clean)
+      .single();
+    if (data) openUserProfile(data.id);
+  };
+
+  const handleComposerChange = (value: string) => {
+    setNewPost(value);
+    const match = value.match(/(?:^|\s)@([a-zA-Z0-9_]*)$/);
+    if (match) {
+      setMentionQuery(match[1].toLowerCase());
+    } else {
+      setMentionQuery(null);
+    }
+  };
+
+  const handleSelectMention = (targetUsername: string) => {
+    const updated = newPost.replace(/(^|\s)@([a-zA-Z0-9_]*)$/, `$1@${targetUsername} `);
+    setNewPost(updated.slice(0, 280));
+    setMentionQuery(null);
   };
 
   const handleSearchHashtag = (tag: string) => {
@@ -183,11 +218,12 @@ export default function App() {
       user_id: session.user.id,
     });
     if (error) {
-      setDebugError('Erreur de publication : ' + error.message);
+      setDebugError('Post error: ' + error.message);
     } else {
       setNewPost('');
       setImageUrl('');
       setShowImageInput(false);
+      setMentionQuery(null);
       await fetchPosts();
     }
   };
@@ -259,6 +295,15 @@ export default function App() {
     feedTab === 'following'
       ? posts.filter((p) => followingIds.includes(p.user_id) || p.user_id === session.user.id)
       : posts;
+
+  const shownFeedPosts = displayedPosts.slice(0, feedVisibleCount);
+
+  const mentionMatches =
+    mentionQuery !== null
+      ? allUsers
+          .filter((u) => u.username.toLowerCase().includes(mentionQuery))
+          .slice(0, 5)
+      : [];
   return (
     <div className="layout">
       <NavDrawer
@@ -273,6 +318,7 @@ export default function App() {
           window.history.replaceState(null, '', '#/');
           if (newView === 'explore') setExploreQuery('');
           if (newView === 'feed') {
+            setFeedVisibleCount(5);
             fetchPosts();
             fetchFollowing(session.user.id);
           }
@@ -297,6 +343,7 @@ export default function App() {
             isStaff={isStaff}
             onBack={() => {
               setView('feed');
+              setFeedVisibleCount(5);
               window.history.replaceState(null, '', '#/');
               fetchPosts();
               fetchFollowing(session.user.id);
@@ -324,7 +371,10 @@ export default function App() {
               <div style={{ display: 'flex', gap: '10px' }}>
                 <button
                   className={`tab-pill ${feedTab === 'all' ? 'active' : ''}`}
-                  onClick={() => setFeedTab('all')}
+                  onClick={() => {
+                    setFeedTab('all');
+                    setFeedVisibleCount(5);
+                  }}
                 >
                   For You
                 </button>
@@ -332,6 +382,7 @@ export default function App() {
                   className={`tab-pill ${feedTab === 'following' ? 'active' : ''}`}
                   onClick={() => {
                     setFeedTab('following');
+                    setFeedVisibleCount(5);
                     fetchFollowing(session.user.id);
                   }}
                 >
@@ -340,14 +391,80 @@ export default function App() {
               </div>
             </div>
 
-            <div className="composer">
+            <div className="composer" style={{ position: 'relative' }}>
               <textarea
-                placeholder="What is happening?! (Use #hashtags)"
+                placeholder="What is happening?! (Use @mentions & #hashtags)"
                 maxLength={280}
                 value={newPost}
-                onChange={(e) => setNewPost(e.target.value)}
+                onChange={(e) => handleComposerChange(e.target.value)}
               />
 
+              {/* Live @Mention Autocomplete Dropdown */}
+              {mentionQuery !== null && mentionMatches.length > 0 && (
+                <div
+                  style={{
+                    background: '#121418',
+                    border: '1px solid #2f3336',
+                    borderRadius: '14px',
+                    padding: '6px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '4px',
+                    boxShadow: '0 10px 30px rgba(0,0,0,0.85)',
+                    zIndex: 30,
+                  }}
+                >
+                  <div style={{ fontSize: '0.75rem', color: '#71767b', padding: '4px 10px' }}>
+                    Mention someone
+                  </div>
+                  {mentionMatches.map((u) => {
+                    const isOwner = u.role === 'owner';
+                    return (
+                      <button
+                        key={u.id}
+                        type="button"
+                        onClick={() => handleSelectMention(u.username)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          background: 'transparent',
+                          border: 'none',
+                          color: '#fff',
+                          padding: '8px 10px',
+                          borderRadius: '10px',
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(29,155,240,0.14)')}
+                        onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                      >
+                        <span
+                          style={{
+                            width: '28px',
+                            height: '28px',
+                            borderRadius: '50%',
+                            background: isOwner ? '#2b1d00' : '#0a0b0d',
+                            border: isOwner ? '1px solid #ffd400' : '1px solid #2f3336',
+                            color: isOwner ? '#ffd400' : '#fff',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '0.9rem',
+                          }}
+                        >
+                          {isOwner ? '♛' : u.avatar || '🚀'}
+                        </span>
+                        <span style={{ fontWeight: 700 }}>@{u.username}</span>
+                        {isOwner && <Crown size={14} color="#ffd400" />}
+                        {u.role !== 'user' && (
+                          <span className={`badge badge-${u.role}`}>{u.role}</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               {showImageInput && (
                 <input
                   type="url"
@@ -396,17 +513,40 @@ export default function App() {
                   : 'No posts yet. Be the first to post!'}
               </div>
             ) : (
-              displayedPosts.map((post) => (
-                <PostCard
-                  key={post.id}
-                  post={post}
-                  currentUserId={session.user.id}
-                  isStaff={isStaff}
-                  onOpenProfile={openUserProfile}
-                  onSearchTag={handleSearchHashtag}
-                  onRefresh={fetchPosts}
-                />
-              ))
+              <>
+                {shownFeedPosts.map((post) => (
+                  <div
+                    key={post.id}
+                    onClick={(e) => {
+                      const target = e.target as HTMLElement;
+                      if (target.dataset?.mention) {
+                        e.stopPropagation();
+                        openUserProfileByUsername(target.dataset.mention);
+                      }
+                    }}
+                  >
+                    <PostCard
+                      post={post}
+                      currentUserId={session.user.id}
+                      isStaff={isStaff}
+                      onOpenProfile={openUserProfile}
+                      onSearchTag={handleSearchHashtag}
+                      onRefresh={fetchPosts}
+                    />
+                  </div>
+                ))}
+
+                {feedVisibleCount < displayedPosts.length && (
+                  <div style={{ padding: '20px', textAlign: 'center' }}>
+                    <button
+                      className="btn-primary"
+                      onClick={() => setFeedVisibleCount((prev) => prev + 5)}
+                    >
+                      Load More ({displayedPosts.length - feedVisibleCount} remaining)
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </>
         ) : (
