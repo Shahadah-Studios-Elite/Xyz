@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { containsProfanity } from '../profanity';
-import { Heart, MessageCircle, Trash2, Crown, Send } from 'lucide-react';
+import { Heart, MessageCircle, Trash2, Crown, Send, Bookmark } from 'lucide-react';
 
 interface PostCardProps {
   post: any;
   currentUserId: string;
   isStaff: boolean;
+  isBookmarked?: boolean;
   onOpenProfile: (userId: string) => void;
   onSearchTag?: (tag: string) => void;
   onRefresh: () => void;
@@ -16,6 +17,7 @@ export default function PostCard({
   post,
   currentUserId,
   isStaff,
+  isBookmarked = false,
   onOpenProfile,
   onSearchTag,
   onRefresh,
@@ -26,6 +28,11 @@ export default function PostCard({
   const initialLiked = likesList.some((l: any) => l.user_id === currentUserId);
   const [liked, setLiked] = useState<boolean>(initialLiked);
   const [likeCount, setLikeCount] = useState<number>(likesList.length);
+  const [bookmarked, setBookmarked] = useState<boolean>(isBookmarked);
+
+  useEffect(() => {
+    setBookmarked(isBookmarked);
+  }, [isBookmarked]);
 
   const [showReplies, setShowReplies] = useState<boolean>(false);
   const [visibleRepliesCount, setVisibleRepliesCount] = useState<number>(5);
@@ -48,6 +55,23 @@ export default function PostCard({
         .from('likes')
         .insert({ user_id: currentUserId, post_id: post.id });
     }
+  };
+
+  const handleToggleBookmark = async () => {
+    if (bookmarked) {
+      setBookmarked(false);
+      await supabase
+        .from('bookmarks')
+        .delete()
+        .eq('user_id', currentUserId)
+        .eq('post_id', post.id);
+    } else {
+      setBookmarked(true);
+      await supabase
+        .from('bookmarks')
+        .insert({ user_id: currentUserId, post_id: post.id });
+    }
+    onRefresh();
   };
 
   const handleAddReply = async (e: React.FormEvent) => {
@@ -223,6 +247,14 @@ export default function PostCard({
         >
           <Heart size={17} fill={liked ? '#f91880' : 'none'} />
           <span>{likeCount}</span>
+        </button>
+
+        <button
+          className={`action-btn ${bookmarked ? 'active-reply' : ''}`}
+          onClick={handleToggleBookmark}
+          title={bookmarked ? 'Remove Bookmark' : 'Bookmark Post'}
+        >
+          <Bookmark size={17} fill={bookmarked ? '#1d9bf0' : 'none'} />
         </button>
       </div>
 
