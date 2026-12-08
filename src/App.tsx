@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase, Profile, Role } from './supabaseClient';
+import LandingPage from './LandingPage';
 import NavDrawer from './NavDrawer';
 import UserViewer from './compnents/userviewer';
 import PostCard from './compnents/PostCard';
@@ -10,6 +11,9 @@ import { Image as ImageIcon, Crown } from 'lucide-react';
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [showLanding, setShowLanding] = useState<boolean>(
+    !window.location.hash.startsWith('#/users/')
+  );
   const [view, setView] = useState<'feed' | 'explore' | 'notifications' | 'messages' | 'profile' | 'admin'>('feed');
   const [feedTab, setFeedTab] = useState<'all' | 'following'>('all');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
@@ -67,6 +71,7 @@ export default function App() {
         .ilike('username', targetUsername)
         .single();
       if (data) {
+        setShowLanding(false);
         setSelectedUserId(data.id);
         setView('profile');
       }
@@ -248,6 +253,16 @@ export default function App() {
   const isStaff = Boolean(profile && ['owner', 'admin', 'moderator'].includes(profile.role));
   const canHire = Boolean(profile && ['owner', 'admin'].includes(profile.role));
 
+  if (showLanding) {
+    return (
+      <LandingPage
+        isLoggedIn={Boolean(session)}
+        username={profile?.username}
+        onEnterApp={() => setShowLanding(false)}
+      />
+    );
+  }
+
   if (!session) {
     return (
       <form className="auth-box" onSubmit={handleAuth}>
@@ -285,6 +300,13 @@ export default function App() {
           onClick={() => setIsSignUp(!isSignUp)}
         >
           {isSignUp ? 'Already have an account? Log in' : "Don't have an account? Sign up"}
+        </button>
+        <button
+          type="button"
+          style={{ background: 'none', border: 'none', color: '#71767b', fontSize: '0.85rem', cursor: 'pointer' }}
+          onClick={() => setShowLanding(true)}
+        >
+          ← Back to Welcome Page
         </button>
       </form>
     );
@@ -327,7 +349,10 @@ export default function App() {
           fetchUnreadCount(session.user.id);
         }}
         onOpenOwnProfile={() => openUserProfile(session.user.id)}
-        onLogout={() => supabase.auth.signOut()}
+        onLogout={() => {
+          supabase.auth.signOut();
+          setShowLanding(true);
+        }}
       />
 
       <main className="feed">
@@ -373,7 +398,24 @@ export default function App() {
         ) : view === 'feed' ? (
           <>
             <div className="header" style={{ paddingBottom: '10px', flexDirection: 'column', alignItems: 'stretch', gap: '10px' }}>
-              <div>Home</div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>Home</span>
+                <button
+                  type="button"
+                  onClick={() => setShowLanding(true)}
+                  style={{
+                    background: 'rgba(255,255,255,0.06)',
+                    border: '1px solid #2f3336',
+                    color: '#9ca3af',
+                    fontSize: '0.75rem',
+                    padding: '4px 10px',
+                    borderRadius: '9999px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  About Xyz
+                </button>
+              </div>
               <div style={{ display: 'flex', gap: '10px' }}>
                 <button
                   className={`tab-pill ${feedTab === 'all' ? 'active' : ''}`}
@@ -470,7 +512,6 @@ export default function App() {
                   })}
                 </div>
               )}
-
               {showImageInput && (
                 <input
                   type="url"
