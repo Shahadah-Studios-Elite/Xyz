@@ -12,6 +12,8 @@ interface UserViewerProps {
   onProfileUpdated: () => void;
 }
 
+const PRESET_AVATARS = ['🚀', '🔥', '⚡', '🦊', '🐼', '👾', '🎮', '🎧', '🌙', '💎', '🐉', '🛸'];
+
 export default function UserViewer({
   targetUserId,
   currentUserId,
@@ -33,6 +35,7 @@ export default function UserViewer({
   const [displayName, setDisplayName] = useState('');
   const [bio, setBio] = useState('');
   const [bannerColor, setBannerColor] = useState('#1d9bf0');
+  const [avatar, setAvatar] = useState('🚀');
   const [saving, setSaving] = useState(false);
 
   const isOwnProfile = targetUserId === currentUserId;
@@ -56,16 +59,16 @@ export default function UserViewer({
       setDisplayName(prof.display_name || prof.username);
       setBio(prof.bio || '');
       setBannerColor(prof.banner_color || '#1d9bf0');
+      setAvatar(prof.avatar || '🚀');
     }
 
-    // Chargement séparé sans jointure imbriquée fragile
     const { data: rawPosts } = await supabase
       .from('posts')
       .select('*')
       .eq('user_id', targetUserId)
       .order('created_at', { ascending: false });
 
-    const { data: allProfs } = await supabase.from('profiles').select('id, username, role');
+    const { data: allProfs } = await supabase.from('profiles').select('id, username, role, avatar');
     const { data: allLikes } = await supabase.from('likes').select('user_id, post_id');
     const { data: allReplies } = await supabase
       .from('replies')
@@ -74,8 +77,8 @@ export default function UserViewer({
 
     const profMap = new Map((allProfs || []).map((p: any) => [p.id, p]));
     const authorInfo = prof
-      ? { username: prof.username, role: prof.role }
-      : { username: 'utilisateur', role: 'user' };
+      ? { username: prof.username, role: prof.role, avatar: prof.avatar }
+      : { username: 'utilisateur', role: 'user', avatar: '🚀' };
 
     const enrichedPosts = (rawPosts || []).map((post: any) => ({
       ...post,
@@ -91,7 +94,6 @@ export default function UserViewer({
 
     setUserPosts(enrichedPosts);
 
-    // Abonnés et abonnements sans jointure imbriquée
     const { data: rawFollowers } = await supabase
       .from('follows')
       .select('follower_id')
@@ -146,6 +148,7 @@ export default function UserViewer({
         display_name: displayName.trim() || userProfile?.username,
         bio: bio.trim(),
         banner_color: bannerColor,
+        avatar: userProfile?.role === 'owner' ? '♛' : avatar,
       })
       .eq('id', currentUserId);
 
@@ -178,6 +181,8 @@ export default function UserViewer({
     month: 'long',
     year: 'numeric',
   });
+
+  const isOwner = userProfile.role === 'owner';
   return (
     <div>
       <div className="header" style={{ justifyContent: 'flex-start', gap: '16px' }}>
@@ -224,17 +229,17 @@ export default function UserViewer({
               height: '84px',
               borderRadius: '50%',
               background: '#0a0b0d',
-              border: userProfile.role === 'owner' ? '3px solid #ffd400' : '3px solid #000',
+              border: isOwner ? '3px solid #ffd400' : '3px solid #202327',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: '2rem',
+              fontSize: '2.2rem',
               fontWeight: 900,
-              color: userProfile.role === 'owner' ? '#ffd400' : '#1d9bf0',
+              color: isOwner ? '#ffd400' : '#fff',
               boxShadow: '0 6px 20px rgba(0,0,0,0.7)',
             }}
           >
-            {userProfile.role === 'owner' ? '♛' : userProfile.username.charAt(0).toUpperCase()}
+            {isOwner ? '♛' : userProfile.avatar || '🚀'}
           </div>
 
           {isOwnProfile ? (
@@ -282,6 +287,33 @@ export default function UserViewer({
             }}
           >
             <div style={{ fontWeight: 700, fontSize: '1rem', color: '#1d9bf0' }}>Edit Your Profile</div>
+
+            {!isOwner && (
+              <>
+                <label style={{ fontSize: '0.82rem', color: '#71767b' }}>Choose Avatar</label>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  {PRESET_AVATARS.map((item) => (
+                    <button
+                      type="button"
+                      key={item}
+                      onClick={() => setAvatar(item)}
+                      style={{
+                        width: '38px',
+                        height: '38px',
+                        borderRadius: '50%',
+                        background: avatar === item ? 'rgba(29, 155, 240, 0.25)' : '#050608',
+                        border: avatar === item ? '2px solid #1d9bf0' : '1px solid #202327',
+                        fontSize: '1.2rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
             <input
               type="text"
               maxLength={32}
@@ -351,7 +383,7 @@ export default function UserViewer({
               <span style={{ fontSize: '1.3rem', fontWeight: 800, color: '#fff' }}>
                 {userProfile.display_name || userProfile.username}
               </span>
-              {userProfile.role === 'owner' && <Crown size={18} color="#ffd400" />}
+              {isOwner && <Crown size={18} color="#ffd400" />}
               {userProfile.role !== 'user' && (
                 <span className={`badge badge-${userProfile.role}`}>{userProfile.role}</span>
               )}
