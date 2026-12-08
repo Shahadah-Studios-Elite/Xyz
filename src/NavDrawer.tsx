@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Profile } from './supabaseClient';
-import { Home, User, ShieldAlert, LogOut, Menu, X, Bell, Search, Mail } from 'lucide-react';
+import { Home, User, ShieldAlert, LogOut, Menu, X, Bell, Search, Mail, Bookmark } from 'lucide-react';
 
 interface NavDrawerProps {
   profile: Profile | null;
@@ -56,6 +56,24 @@ export default function NavDrawer({
       badge: unreadCount,
     },
     {
+      id: 'messages',
+      label: 'Messages',
+      icon: <Mail size={22} />,
+      active: view === 'messages',
+      onClick: () => onNavigate('messages'),
+      visible: true,
+      badge: 0,
+    },
+    {
+      id: 'bookmarks',
+      label: 'Bookmarks',
+      icon: <Bookmark size={22} />,
+      active: view === 'bookmarks',
+      onClick: () => onNavigate('bookmarks'),
+      visible: true,
+      badge: 0,
+    },
+    {
       id: 'profile',
       label: 'Profile',
       icon: <User size={22} />,
@@ -73,16 +91,6 @@ export default function NavDrawer({
       visible: isStaff,
       badge: 0,
     },
-      {
-      id: 'messages',
-      label: 'Messages',
-      icon: <Mail size={22} />,
-      active: view === 'messages',
-      onClick: () => onNavigate('messages'),
-      visible: true,
-      badge: 0,
-    },
-
   ];
 
   const handleItemClick = (action: () => void) => {
@@ -109,6 +117,7 @@ export default function NavDrawer({
       {mobileOpen && (
         <div className="drawer-backdrop" onClick={() => setMobileOpen(false)} />
       )}
+
       <aside className={`sidebar drawer-sidebar ${mobileOpen ? 'open' : ''}`}>
         <div className="drawer-header-row">
           <div className="logo" style={{ marginBottom: 0 }}>
