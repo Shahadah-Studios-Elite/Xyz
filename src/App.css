@@ -792,3 +792,24 @@ mposer {
   -webkit-text-fill-color: #71767b !important;
   opacity: 1 !important;
 }
+
+@media (max-width: 768px) {
+  button[title="Chat with Zyx"] {
+    bottom: 16px !important;
+    right: 16px !important;
+    width: 50px !important;
+    height: 50px !important;
+  }
+
+  button[title="Chat with Zyx Mascot"] + div {
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: 76px !important;
+    width: auto !important;
+    max-width: none !important;
+    height: 62vh !important;
+    max-height: 440px !important;
+    border-radius: 18px !important;
+  }
+}
