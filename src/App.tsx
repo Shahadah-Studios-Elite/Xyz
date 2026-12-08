@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { supabase, Profile, Role } from './supabaseClient';
 import { containsProfanity } from './profanity';
 import LandingPage from './LandingPage';
+import TermAndPrivacy from './TermAndPrivacy';
 import NavDrawer from './NavDrawer';
 import UserViewer from './compnents/userviewer';
 import PostCard from './compnents/PostCard';
@@ -16,6 +17,7 @@ export default function App() {
   const [showLanding, setShowLanding] = useState<boolean>(
     !window.location.hash.startsWith('#/users/')
   );
+  const [showLegal, setShowLegal] = useState<boolean>(false);
   const [view, setView] = useState<'feed' | 'explore' | 'notifications' | 'messages' | 'profile' | 'admin'>('feed');
   const [feedTab, setFeedTab] = useState<'all' | 'following'>('all');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
@@ -74,6 +76,7 @@ export default function App() {
         .single();
       if (data) {
         setShowLanding(false);
+        setShowLegal(false);
         setSelectedUserId(data.id);
         setView('profile');
       }
@@ -263,12 +266,17 @@ export default function App() {
   const isStaff = Boolean(profile && ['owner', 'admin', 'moderator'].includes(profile.role));
   const canHire = Boolean(profile && ['owner', 'admin'].includes(profile.role));
 
+  if (showLegal) {
+    return <TermAndPrivacy onBack={() => setShowLegal(false)} />;
+  }
+
   if (showLanding) {
     return (
       <LandingPage
         isLoggedIn={Boolean(session)}
         username={profile?.username}
         onEnterApp={() => setShowLanding(false)}
+        onOpenLegal={() => setShowLegal(true)}
       />
     );
   }
@@ -311,13 +319,22 @@ export default function App() {
         >
           {isSignUp ? 'Already have an account? Log in' : "Don't have an account? Sign up"}
         </button>
-        <button
-          type="button"
-          style={{ background: 'none', border: 'none', color: '#71767b', fontSize: '0.85rem', cursor: 'pointer' }}
-          onClick={() => setShowLanding(true)}
-        >
-          ← Back to Welcome Page
-        </button>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
+          <button
+            type="button"
+            style={{ background: 'none', border: 'none', color: '#71767b', fontSize: '0.82rem', cursor: 'pointer' }}
+            onClick={() => setShowLanding(true)}
+          >
+            ← Welcome Page
+          </button>
+          <button
+            type="button"
+            style={{ background: 'none', border: 'none', color: '#71767b', fontSize: '0.82rem', cursor: 'pointer', textDecoration: 'underline' }}
+            onClick={() => setShowLegal(true)}
+          >
+            Terms & Privacy
+          </button>
+        </div>
       </form>
     );
   }
@@ -410,21 +427,38 @@ export default function App() {
             <div className="header" style={{ paddingBottom: '10px', flexDirection: 'column', alignItems: 'stretch', gap: '10px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span>Home</span>
-                <button
-                  type="button"
-                  onClick={() => setShowLanding(true)}
-                  style={{
-                    background: 'rgba(255,255,255,0.06)',
-                    border: '1px solid #2f3336',
-                    color: '#9ca3af',
-                    fontSize: '0.75rem',
-                    padding: '4px 10px',
-                    borderRadius: '9999px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  About Xyz
-                </button>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowLegal(true)}
+                    style={{
+                      background: 'rgba(255,255,255,0.06)',
+                      border: '1px solid #2f3336',
+                      color: '#9ca3af',
+                      fontSize: '0.75rem',
+                      padding: '4px 10px',
+                      borderRadius: '9999px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Terms & Privacy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowLanding(true)}
+                    style={{
+                      background: 'rgba(255,255,255,0.06)',
+                      border: '1px solid #2f3336',
+                      color: '#9ca3af',
+                      fontSize: '0.75rem',
+                      padding: '4px 10px',
+                      borderRadius: '9999px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    About Xyz
+                  </button>
+                </div>
               </div>
               <div style={{ display: 'flex', gap: '10px' }}>
                 <button
