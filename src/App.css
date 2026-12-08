@@ -759,3 +759,36 @@ input {
   visibility: visible !important;
   opacity: 1 !important;
 }
+mposer {
+  position: relative !important;
+  z-index: 5 !important;
+  background: #0d0f13 !important;
+  border-bottom: 1px solid #202327 !important;
+}
+
+.composer textarea {
+  display: block !important;
+  width: 100% !important;
+  min-height: 96px !important;
+  padding: 12px !important;
+  background: #050608 !important;
+  border: 1px solid #202327 !important;
+  border-radius: 12px !important;
+  font-family: inherit !important;
+  font-size: 1.1rem !important;
+  line-height: 1.5 !important;
+  text-indent: 0 !important;
+  letter-spacing: normal !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+.composer textarea::placeholder {
+  color: #71767b !important;
+  -webkit-text-fill-color: #71767b !important;
+  opacity: 1 !important;
+}
