@@ -700,3 +700,6 @@ select:focus, input:focus {
   border-radius: 9999px;
   box-shadow: 0 0 10px rgba(29, 155, 240, 0.5);
 }
+.post-card .username::before {
+  display: none !important;
+}
