@@ -12,7 +12,14 @@ interface UserViewerProps {
   onProfileUpdated: () => void;
 }
 
-const PRESET_AVATARS = ['🚀', '🔥', '⚡', '🦊', '🐼', '👾', '🎮', '🎧', '🌙', '💎', '🐉', '🛸'];
+const PRESET_AVATARS = [
+  '🚀', '🔥', '⚡', '💎', '🌙', '🛸',
+  '👾', '🎮', '🎧', '💻', '🤖', '🕹️',
+  '🏀', '⚽', '🏆', '🎯',  '🎨',
+  '🌊', '🌋', '❄️', '🌪️', '☀️', '🪐',
+   '👑', '⭐', '💫',
+];
+
 
 export default function UserViewer({
   targetUserId,
