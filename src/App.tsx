@@ -18,11 +18,12 @@ export default function App() {
     !window.location.hash.startsWith('#/users/')
   );
   const [showLegal, setShowLegal] = useState<boolean>(false);
-  const [view, setView] = useState<'feed' | 'explore' | 'notifications' | 'messages' | 'profile' | 'admin'>('feed');
+  const [view, setView] = useState<'feed' | 'explore' | 'notifications' | 'messages' | 'bookmarks' | 'profile' | 'admin'>('feed');
   const [feedTab, setFeedTab] = useState<'all' | 'following'>('all');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [exploreQuery, setExploreQuery] = useState<string>('');
   const [feedVisibleCount, setFeedVisibleCount] = useState<number>(5);
+  const [bookmarkVisibleCount, setBookmarkVisibleCount] = useState<number>(5);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -31,6 +32,7 @@ export default function App() {
 
   const [posts, setPosts] = useState<any[]>([]);
   const [followingIds, setFollowingIds] = useState<string[]>([]);
+  const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
   const [newPost, setNewPost] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [showImageInput, setShowImageInput] = useState(false);
@@ -86,6 +88,7 @@ export default function App() {
   const initUserData = (userId: string) => {
     fetchProfile(userId);
     fetchFollowing(userId);
+    fetchBookmarks(userId);
     fetchUnreadCount(userId);
     fetchPosts();
     fetchAllUsers();
@@ -101,6 +104,14 @@ export default function App() {
       .select('following_id')
       .eq('follower_id', userId);
     if (data) setFollowingIds(data.map((row: any) => row.following_id));
+  };
+
+  const fetchBookmarks = async (userId: string) => {
+    const { data } = await supabase
+      .from('bookmarks')
+      .select('post_id')
+      .eq('user_id', userId);
+    if (data) setBookmarkedIds(data.map((row: any) => row.post_id));
   };
 
   const fetchUnreadCount = async (userId: string) => {
@@ -346,6 +357,9 @@ export default function App() {
 
   const shownFeedPosts = displayedPosts.slice(0, feedVisibleCount);
 
+  const bookmarkedPosts = posts.filter((p) => bookmarkedIds.includes(p.id));
+  const shownBookmarkedPosts = bookmarkedPosts.slice(0, bookmarkVisibleCount);
+
   const mentionMatches =
     mentionQuery !== null
       ? allUsers
@@ -367,10 +381,16 @@ export default function App() {
           window.history.replaceState(null, '', '#/');
           if (newView === 'explore') setExploreQuery('');
           if (newView === 'messages') fetchAllUsers();
+          if (newView === 'bookmarks') {
+            setBookmarkVisibleCount(5);
+            fetchBookmarks(session.user.id);
+            fetchPosts();
+          }
           if (newView === 'feed') {
             setFeedVisibleCount(5);
             fetchPosts();
             fetchFollowing(session.user.id);
+            fetchBookmarks(session.user.id);
           }
           if (newView === 'admin') fetchAllUsers();
           fetchUnreadCount(session.user.id);
@@ -422,6 +442,44 @@ export default function App() {
             currentUsername={profile?.username || ''}
             allUsers={allUsers}
           />
+        ) : view === 'bookmarks' ? (
+          <>
+            <div className="header">Bookmarks ({bookmarkedPosts.length})</div>
+            {bookmarkedPosts.length === 0 ? (
+              <div style={{ padding: '50px 20px', textAlign: 'center', color: '#71767b' }}>
+                No bookmarks yet! Tap the bookmark icon on any post to save it here.
+              </div>
+            ) : (
+              <>
+                {shownBookmarkedPosts.map((post) => (
+                  <PostCard
+                    key={post.id}
+                    post={post}
+                    currentUserId={session.user.id}
+                    isStaff={isStaff}
+                    isBookmarked={true}
+                    onOpenProfile={openUserProfile}
+                    onSearchTag={handleSearchHashtag}
+                    onRefresh={() => {
+                      fetchBookmarks(session.user.id);
+                      fetchPosts();
+                    }}
+                  />
+                ))}
+
+                {bookmarkVisibleCount < bookmarkedPosts.length && (
+                  <div style={{ padding: '20px', textAlign: 'center' }}>
+                    <button
+                      className="btn-primary"
+                      onClick={() => setBookmarkVisibleCount((prev) => prev + 5)}
+                    >
+                      Load More ({bookmarkedPosts.length - bookmarkVisibleCount} remaining)
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </>
         ) : view === 'feed' ? (
           <>
             <div className="header" style={{ paddingBottom: '10px', flexDirection: 'column', alignItems: 'stretch', gap: '10px' }}>
@@ -620,9 +678,13 @@ export default function App() {
                       post={post}
                       currentUserId={session.user.id}
                       isStaff={isStaff}
+                      isBookmarked={bookmarkedIds.includes(post.id)}
                       onOpenProfile={openUserProfile}
                       onSearchTag={handleSearchHashtag}
-                      onRefresh={fetchPosts}
+                      onRefresh={() => {
+                        fetchBookmarks(session.user.id);
+                        fetchPosts();
+                      }}
                     />
                   </div>
                 ))}
@@ -685,21 +747,20 @@ export default function App() {
         )}
       </main>
 
-   <Zyxbot
-     username={profile?.username}
-     role={profile?.role}
-     totalPosts={posts.length}
-     allUsers={allUsers}
-     onNavigate={(newView) => setView(newView)}
-     onPostAnnouncement={async (text) => {
-       await supabase.from('posts').insert({
-         content: text.slice(0, 280),
-         user_id: session.user.id,
-       });
-       await fetchPosts();
-     }}
-   />
-
+      <Zyxbot
+        username={profile?.username}
+        role={profile?.role}
+        totalPosts={posts.length}
+        allUsers={allUsers}
+        onNavigate={(newView) => setView(newView)}
+        onPostAnnouncement={async (text) => {
+          await supabase.from('posts').insert({
+            content: text.slice(0, 280),
+            user_id: session.user.id,
+          });
+          await fetchPosts();
+        }}
+      />
     </div>
   );
 }
