@@ -73,6 +73,16 @@ export default function NavDrawer({
       visible: isStaff,
       badge: 0,
     },
+      {
+      id: 'messages',
+      label: 'Messages',
+      icon: <Mail size={22} />,
+      active: view === 'messages',
+      onClick: () => onNavigate('messages'),
+      visible: true,
+      badge: 0,
+    },
+
   ];
 
   const handleItemClick = (action: () => void) => {
