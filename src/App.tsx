@@ -7,6 +7,7 @@ import UserViewer from './compnents/userviewer';
 import PostCard from './compnents/PostCard';
 import { ExploreView, NotificationsView } from './compnents/ExploreAndAlerts';
 import DirectMessages from './compnents/DirectMessages';
+import Zyxbot from './Zyxbot';
 import { Image as ImageIcon, Crown } from 'lucide-react';
 
 export default function App() {
@@ -649,6 +650,12 @@ export default function App() {
           </>
         )}
       </main>
+
+      <Zyxbot
+        username={profile?.username}
+        role={profile?.role}
+        onNavigate={(newView) => setView(newView)}
+      />
     </div>
   );
 }
