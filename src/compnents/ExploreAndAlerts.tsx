@@ -20,9 +20,11 @@ export function ExploreView({
   const [tab, setTab] = useState<'trending' | 'people'>('trending');
   const [posts, setPosts] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
+  const [visibleCount, setVisibleCount] = useState<number>(5);
 
   useEffect(() => {
     setQuery(initialQuery);
+    setVisibleCount(5);
     if (initialQuery) setTab('trending');
   }, [initialQuery]);
 
@@ -51,13 +53,13 @@ export function ExploreView({
 
     const enrichedPosts = (rawPosts || []).map((post: any) => ({
       ...post,
-      profiles: profMap.get(post.user_id) || { username: 'utilisateur', role: 'user' },
+      profiles: profMap.get(post.user_id) || { username: 'user', role: 'user', avatar: '🚀' },
       likes: (allLikes || []).filter((l: any) => l.post_id === post.id),
       replies: (allReplies || [])
         .filter((r: any) => r.post_id === post.id)
         .map((r: any) => ({
           ...r,
-          profiles: profMap.get(r.user_id) || { username: 'utilisateur' },
+          profiles: profMap.get(r.user_id) || { username: 'user' },
         })),
     }));
 
@@ -87,6 +89,8 @@ export function ExploreView({
       )
     : users;
 
+  const shownPosts = filteredPosts.slice(0, visibleCount);
+
   return (
     <div>
       <div className="header" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '12px' }}>
@@ -96,7 +100,10 @@ export function ExploreView({
             type="text"
             placeholder="Search Xyz posts, #hashtags or @people..."
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setVisibleCount(5);
+            }}
             style={{ border: 'none', background: 'transparent', width: '100%', padding: '4px' }}
           />
         </div>
@@ -123,17 +130,33 @@ export function ExploreView({
             No matching posts found.
           </div>
         ) : (
-          filteredPosts.map((post) => (
-            <PostCard
-              key={post.id}
-              post={post}
-              currentUserId={currentUserId}
-              isStaff={isStaff}
-              onOpenProfile={onOpenProfile}
-              onSearchTag={(tag) => setQuery(tag)}
-              onRefresh={loadExploreData}
-            />
-          ))
+          <>
+            {shownPosts.map((post) => (
+              <PostCard
+                key={post.id}
+                post={post}
+                currentUserId={currentUserId}
+                isStaff={isStaff}
+                onOpenProfile={onOpenProfile}
+                onSearchTag={(tag) => {
+                  setQuery(tag);
+                  setVisibleCount(5);
+                }}
+                onRefresh={loadExploreData}
+              />
+            ))}
+
+            {visibleCount < filteredPosts.length && (
+              <div style={{ padding: '20px', textAlign: 'center' }}>
+                <button
+                  className="btn-primary"
+                  onClick={() => setVisibleCount((prev) => prev + 5)}
+                >
+                  Load More ({filteredPosts.length - visibleCount} remaining)
+                </button>
+              </div>
+            )}
+          </>
         )
       ) : (
         <div className="admin-panel">
