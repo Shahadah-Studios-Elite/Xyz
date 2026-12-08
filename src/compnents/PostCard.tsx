@@ -81,8 +81,8 @@ export default function PostCard({
     onRefresh();
   };
 
-  const renderContentWithHashtags = (text: string) => {
-    const parts = text.split(/(#[a-zA-Z0-9_]+)/g);
+  const renderFormattedContent = (text: string) => {
+    const parts = text.split(/([@#][a-zA-Z0-9_]+)/g);
     return parts.map((part, idx) => {
       if (part.startsWith('#') && part.length > 1) {
         return (
@@ -96,6 +96,21 @@ export default function PostCard({
               color: '#1d9bf0',
               fontWeight: 600,
               cursor: onSearchTag ? 'pointer' : 'default',
+            }}
+          >
+            {part}
+          </span>
+        );
+      }
+      if (part.startsWith('@') && part.length > 1) {
+        return (
+          <span
+            key={idx}
+            data-mention={part.slice(1)}
+            style={{
+              color: '#1d9bf0',
+              fontWeight: 600,
+              cursor: 'pointer',
             }}
           >
             {part}
@@ -161,7 +176,7 @@ export default function PostCard({
         )}
       </div>
 
-      <p>{renderContentWithHashtags(post.content)}</p>
+      <p>{renderFormattedContent(post.content)}</p>
 
       {post.image_url && (
         <div style={{ paddingLeft: '38px', marginTop: '6px' }}>
@@ -244,7 +259,7 @@ export default function PostCard({
                     )}
                   </div>
                   <div style={{ fontSize: '0.92rem', color: '#d1d5db', marginTop: '3px' }}>
-                    {renderContentWithHashtags(rep.content)}
+                    {renderFormattedContent(rep.content)}
                   </div>
                 </div>
               ))}
