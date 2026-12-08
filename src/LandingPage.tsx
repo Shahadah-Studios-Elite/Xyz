@@ -1,13 +1,19 @@
 import React from 'react';
-import { ArrowRight, Crown, ShieldCheck, Zap, Radio, Sparkles, Users } from 'lucide-react';
+import { ArrowRight, Crown, ShieldCheck, Zap, Radio, Sparkles } from 'lucide-react';
 
 interface LandingPageProps {
   isLoggedIn: boolean;
   username?: string;
   onEnterApp: () => void;
+  onOpenLegal: () => void;
 }
 
-export default function LandingPage({ isLoggedIn, username, onEnterApp }: LandingPageProps) {
+export default function LandingPage({
+  isLoggedIn,
+  username,
+  onEnterApp,
+  onOpenLegal,
+}: LandingPageProps) {
   return (
     <div
       style={{
@@ -222,9 +228,28 @@ export default function LandingPage({ isLoggedIn, username, onEnterApp }: Landin
           fontSize: '0.82rem',
           paddingTop: '20px',
           borderTop: '1px solid #14161a',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          gap: '16px',
+          flexWrap: 'wrap',
         }}
       >
-        Xyz Social Network · Powered by Shahadah Studios Elite
+        <span>Xyz Social Network · Powered by Shahadah Studios Elite</span>
+        <button
+          type="button"
+          onClick={onOpenLegal}
+          style={{
+            background: 'none',
+            border: 'none',
+            color: '#1d9bf0',
+            cursor: 'pointer',
+            fontSize: '0.82rem',
+            textDecoration: 'underline',
+          }}
+        >
+          Terms of Service & Privacy Policy
+        </button>
       </footer>
     </div>
   );
