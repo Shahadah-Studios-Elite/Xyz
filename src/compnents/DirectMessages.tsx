@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Peer, { DataConnection } from 'peerjs';
 import { containsProfanity } from '../profanity';
-import { Send, Wifi, WifiOff, UserCheck, Crown } from 'lucide-react';
+import { Send, Wifi, WifiOff, UserCheck, Crown, Image as ImageIcon } from 'lucide-react';
 
 interface DirectMessagesProps {
   currentUsername: string;
@@ -11,7 +11,8 @@ interface DirectMessagesProps {
 interface ChatMessage {
   id: string;
   sender: string;
-  text: string;
+  text?: string;
+  imageData?: string;
   time: string;
   isMine: boolean;
 }
@@ -25,6 +26,7 @@ export default function DirectMessages({ currentUsername, allUsers }: DirectMess
 
   const peerRef = useRef<Peer | null>(null);
   const connectionsRef = useRef<Record<string, DataConnection>>({});
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const sanitizeId = (name: string) =>
     'xyz-' + name.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
@@ -59,11 +61,12 @@ export default function DirectMessages({ currentUsername, allUsers }: DirectMess
     connectionsRef.current[remoteName.toLowerCase()] = conn;
 
     conn.on('data', (payload: any) => {
-      if (payload?.text) {
+      if (payload?.text || payload?.imageData) {
         const incoming: ChatMessage = {
           id: crypto.randomUUID(),
           sender: payload.sender || remoteName,
           text: payload.text,
+          imageData: payload.imageData,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           isMine: false,
         };
@@ -90,32 +93,25 @@ export default function DirectMessages({ currentUsername, allUsers }: DirectMess
     }
   };
 
-  const handleSendMessage = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!draft.trim() || !selectedUser || !peerRef.current) return;
-
-    if (containsProfanity(draft)) {
-      alert('Message blocked by Xyz profanity filter.');
-      return;
-    }
-
+  const transmitMessage = (text?: string, imageData?: string) => {
+    if (!selectedUser || !peerRef.current) return;
     const key = selectedUser.toLowerCase();
-    const text = draft.trim();
+
     const msgObj: ChatMessage = {
       id: crypto.randomUUID(),
       sender: currentUsername,
       text,
+      imageData,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       isMine: true,
     };
 
     const sendPayload = (conn: DataConnection) => {
-      conn.send({ sender: currentUsername, text });
+      conn.send({ sender: currentUsername, text, imageData });
       setMessagesByUser((prev) => ({
         ...prev,
         [key]: [...(prev[key] || []), msgObj],
       }));
-      setDraft('');
     };
 
     const existingConn = connectionsRef.current[key];
@@ -130,6 +126,41 @@ export default function DirectMessages({ currentUsername, allUsers }: DirectMess
         sendPayload(newConn);
       });
     }
+  };
+  const handleSendMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!draft.trim()) return;
+
+    if (containsProfanity(draft)) {
+      alert('Message blocked by Xyz profanity filter.');
+      return;
+    }
+
+    transmitMessage(draft.trim(), undefined);
+    setDraft('');
+  };
+
+  const handleImageFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      alert('Please select a valid image file.');
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      alert('Please pick an image under 2 MB for fast peer-to-peer transfer.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64Image = reader.result as string;
+      transmitMessage(undefined, base64Image);
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   const otherUsers = allUsers.filter(
@@ -159,7 +190,7 @@ export default function DirectMessages({ currentUsername, allUsers }: DirectMess
           </span>
         </div>
         <div style={{ fontSize: '0.78rem', color: '#71767b', fontWeight: 400 }}>
-          Zero-storage PeerJS chat — both users must have Xyz open to exchange live messages.
+          Zero-storage PeerJS chat — text and image files transfer directly between browsers.
         </div>
       </div>
 
@@ -227,7 +258,7 @@ export default function DirectMessages({ currentUsername, allUsers }: DirectMess
           >
             {activeMessages.length === 0 ? (
               <div style={{ textAlign: 'center', color: '#71767b', marginTop: '40px', fontSize: '0.9rem' }}>
-                No messages yet with @{selectedUser}. Say hello!
+                No messages yet with @{selectedUser}. Send a message or image!
               </div>
             ) : (
               activeMessages.map((m) => (
@@ -243,7 +274,22 @@ export default function DirectMessages({ currentUsername, allUsers }: DirectMess
                     border: m.isMine ? 'none' : '1px solid #2f3336',
                   }}
                 >
-                  <div style={{ fontSize: '0.95rem', wordBreak: 'break-word' }}>{m.text}</div>
+                  {m.imageData && (
+                    <img
+                      src={m.imageData}
+                      alt="P2P attachment"
+                      style={{
+                        maxWidth: '100%',
+                        maxHeight: '260px',
+                        borderRadius: '10px',
+                        marginBottom: m.text ? '6px' : '0',
+                        display: 'block',
+                      }}
+                    />
+                  )}
+                  {m.text && (
+                    <div style={{ fontSize: '0.95rem', wordBreak: 'break-word' }}>{m.text}</div>
+                  )}
                   <div style={{ fontSize: '0.7rem', opacity: 0.75, marginTop: '4px', textAlign: 'right' }}>
                     {m.time}
                   </div>
@@ -258,10 +304,39 @@ export default function DirectMessages({ currentUsername, allUsers }: DirectMess
               padding: '12px 16px',
               borderTop: '1px solid #202327',
               display: 'flex',
-              gap: '10px',
+              gap: '8px',
+              alignItems: 'center',
               background: '#000',
             }}
           >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleImageFileUpload}
+              style={{ display: 'none' }}
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              title="Send Image File (P2P)"
+              style={{
+                background: 'rgba(29, 155, 240, 0.14)',
+                border: '1px solid rgba(29, 155, 240, 0.35)',
+                color: '#1d9bf0',
+                width: '40px',
+                height: '40px',
+                borderRadius: '50%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              <ImageIcon size={18} />
+            </button>
+
             <input
               type="text"
               placeholder={`Message @${selectedUser}...`}
