@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { containsProfanity } from '../profanity';
-import { Heart, MessageCircle, Trash2, Crown, Send, Bookmark } from 'lucide-react';
+import { Heart, MessageCircle, Trash2, Crown, Send, Bookmark, ExternalLink } from 'lucide-react';
 
 interface PostCardProps {
   post: any;
@@ -10,6 +10,7 @@ interface PostCardProps {
   isBookmarked?: boolean;
   onOpenProfile: (userId: string) => void;
   onSearchTag?: (tag: string) => void;
+  onViewPost?: (postId: string | number) => void;
   onRefresh: () => void;
 }
 
@@ -20,6 +21,7 @@ export default function PostCard({
   isBookmarked = false,
   onOpenProfile,
   onSearchTag,
+  onViewPost,
   onRefresh,
 }: PostCardProps) {
   const likesList = post.likes || [];
@@ -72,6 +74,14 @@ export default function PostCard({
         .insert({ user_id: currentUserId, post_id: post.id });
     }
     onRefresh();
+  };
+
+  const handleOpenSinglePost = () => {
+    if (onViewPost) {
+      onViewPost(post.id);
+    } else {
+      window.location.hash = `#/posts/${encodeURIComponent(String(post.id))}`;
+    }
   };
 
   const handleAddReply = async (e: React.FormEvent) => {
@@ -151,7 +161,6 @@ export default function PostCard({
       return part;
     });
   };
-
   const timeAgo = new Date(post.created_at).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -255,6 +264,16 @@ export default function PostCard({
           title={bookmarked ? 'Remove Bookmark' : 'Bookmark Post'}
         >
           <Bookmark size={17} fill={bookmarked ? '#1d9bf0' : 'none'} />
+        </button>
+
+        <button
+          type="button"
+          className="action-btn"
+          onClick={handleOpenSinglePost}
+          title="View Post"
+        >
+          <ExternalLink size={16} />
+          <span>View Post</span>
         </button>
       </div>
 
