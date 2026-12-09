@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { containsProfanity } from '../profanity';
-import { Heart, MessageCircle, Trash2, Crown, Send, Bookmark, ExternalLink } from 'lucide-react';
+import { Heart, MessageCircle, Trash2, Crown, Send, Bookmark, ExternalLink, X } from 'lucide-react';
 
 interface PostCardProps {
   post: any;
@@ -12,6 +12,18 @@ interface PostCardProps {
   onSearchTag?: (tag: string) => void;
   onViewPost?: (postId: string | number) => void;
   onRefresh: () => void;
+}
+
+function formatRelativeTime(isoDate: string): string {
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(isoDate).getTime()) / 1000));
+  if (diffSec < 60) return `${diffSec}s`;
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 30) return `${diffDay}d`;
+  return new Date(isoDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
 export default function PostCard({
@@ -31,10 +43,20 @@ export default function PostCard({
   const [liked, setLiked] = useState<boolean>(initialLiked);
   const [likeCount, setLikeCount] = useState<number>(likesList.length);
   const [bookmarked, setBookmarked] = useState<boolean>(isBookmarked);
+  const [zoomedImage, setZoomedImage] = useState<string | null>(null);
 
   useEffect(() => {
     setBookmarked(isBookmarked);
   }, [isBookmarked]);
+
+  useEffect(() => {
+    if (!zoomedImage) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setZoomedImage(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [zoomedImage]);
 
   const [showReplies, setShowReplies] = useState<boolean>(false);
   const [visibleRepliesCount, setVisibleRepliesCount] = useState<number>(5);
@@ -161,10 +183,8 @@ export default function PostCard({
       return part;
     });
   };
-  const timeAgo = new Date(post.created_at).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-  });
+  const relativeTime = formatRelativeTime(post.created_at);
+  const fullDate = new Date(post.created_at).toLocaleString();
 
   const isOwner = post.profiles?.role === 'owner';
   const avatarSymbol = isOwner ? '♛' : post.profiles?.avatar || '🚀';
@@ -200,8 +220,11 @@ export default function PostCard({
           {post.profiles?.role && post.profiles?.role !== 'user' && (
             <span className={`badge badge-${post.profiles.role}`}>{post.profiles.role}</span>
           )}
-          <span style={{ color: '#71767b', fontWeight: 400, fontSize: '0.82rem' }}>
-            · {timeAgo}
+          <span
+            title={fullDate}
+            style={{ color: '#71767b', fontWeight: 400, fontSize: '0.82rem' }}
+          >
+            · {relativeTime}
           </span>
         </div>
 
@@ -223,6 +246,10 @@ export default function PostCard({
           <img
             src={post.image_url}
             alt="Post attachment"
+            onClick={(e) => {
+              e.stopPropagation();
+              setZoomedImage(post.image_url);
+            }}
             onError={(e) => {
               (e.currentTarget as HTMLImageElement).style.display = 'none';
             }}
@@ -233,6 +260,7 @@ export default function PostCard({
               border: '1px solid #202327',
               objectFit: 'cover',
               display: 'block',
+              cursor: 'zoom-in',
             }}
           />
         </div>
@@ -306,6 +334,14 @@ export default function PostCard({
                       style={{ fontWeight: 700, fontSize: '0.88rem', cursor: 'pointer', color: '#fff' }}
                     >
                       @{rep.profiles?.username || 'user'}
+                      {rep.created_at && (
+                        <span
+                          title={new Date(rep.created_at).toLocaleString()}
+                          style={{ color: '#71767b', fontWeight: 400, fontSize: '0.78rem', marginLeft: '6px' }}
+                        >
+                          · {formatRelativeTime(rep.created_at)}
+                        </span>
+                      )}
                     </span>
                     {(isStaff || rep.user_id === currentUserId) && (
                       <button
@@ -333,6 +369,67 @@ export default function PostCard({
               )}
             </>
           )}
+        </div>
+      )}
+
+      {zoomedImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Expanded post image"
+          onClick={(e) => {
+            e.stopPropagation();
+            setZoomedImage(null);
+          }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.92)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '24px',
+            zIndex: 100,
+            cursor: 'zoom-out',
+          }}
+        >
+          <button
+            type="button"
+            aria-label="Close image"
+            onClick={(e) => {
+              e.stopPropagation();
+              setZoomedImage(null);
+            }}
+            style={{
+              position: 'fixed',
+              top: '18px',
+              right: '18px',
+              background: 'rgba(255, 255, 255, 0.12)',
+              border: '1px solid #2f3336',
+              color: '#fff',
+              width: '40px',
+              height: '40px',
+              borderRadius: '50%',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+            }}
+          >
+            <X size={20} />
+          </button>
+          <img
+            src={zoomedImage}
+            alt="Zoomed post attachment"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: '94vw',
+              maxHeight: '90vh',
+              borderRadius: '14px',
+              objectFit: 'contain',
+              cursor: 'default',
+            }}
+          />
         </div>
       )}
     </div>
