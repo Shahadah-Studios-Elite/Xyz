@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Crown, ShieldCheck, Zap, Radio, Sparkles, ChevronDown } from 'lucide-react';
+import { ArrowRight, Crown, ShieldCheck, Zap, Radio, Sparkles, ChevronDown, X } from 'lucide-react';
 
 interface LandingPageProps {
   isLoggedIn: boolean;
@@ -23,6 +23,15 @@ const STARS = [
   { top: '84%', left: '44%', size: 2, opacity: 0.6 },
 ];
 
+const V1_CHANGELOG = [
+  'Nighttime crescent moon scroll intro for Xyz.',
+  'Direct #/posts/<id> single-post view and #/users/<username> links.',
+  'Click-to-zoom image lightbox and relative timestamps on posts.',
+  'Live @mention autocomplete, clickable #hashtags, and post bookmarks.',
+  'Load More pagination (5 at a time) across feeds and replies.',
+  'Zero-storage PeerJS direct messages with image file transfer.',
+  'Profanity filter, Zyx mascot bot, and Terms & Privacy page.',
+];
 export default function LandingPage({
   isLoggedIn,
   username,
@@ -30,6 +39,7 @@ export default function LandingPage({
   onOpenLegal,
 }: LandingPageProps) {
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [showChangelog, setShowChangelog] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
@@ -41,9 +51,19 @@ export default function LandingPage({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  useEffect(() => {
+    if (!showChangelog) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowChangelog(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showChangelog]);
+
   const scrollToReveal = () => {
     window.scrollTo({ top: 420, behavior: 'smooth' });
   };
+
   return (
     <div
       style={{
@@ -90,7 +110,6 @@ export default function LandingPage({
         <div
           className="logo"
           style={{
-            
             position: 'absolute',
             top: '26px',
             fontSize: '1.25rem',
@@ -241,7 +260,7 @@ export default function LandingPage({
               letterSpacing: '0.4px',
             }}
           >
-            <Crown size={15} /> SHAHADAH STUDIOS ELITE
+            <Crown size={15} /> Shahadah Studios Elite
           </div>
 
           <h1
@@ -383,7 +402,21 @@ export default function LandingPage({
             flexWrap: 'wrap',
           }}
         >
-          <span>Xyz Social Network · Shahadah Studios Elite</span>
+          <span>Xyz Social Network · Powered by Shahadah Studios Elite</span>
+          <button
+            type="button"
+            onClick={() => setShowChangelog(true)}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#cbd5e1',
+              cursor: 'pointer',
+              fontSize: '0.82rem',
+              textDecoration: 'underline',
+            }}
+          >
+            Xyz v1.0 Changelog
+          </button>
           <button
             type="button"
             onClick={onOpenLegal}
@@ -400,6 +433,70 @@ export default function LandingPage({
           </button>
         </footer>
       </div>
+
+      {showChangelog && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Xyz v1.0 Changelog"
+          onClick={() => setShowChangelog(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.82)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px',
+            zIndex: 90,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '480px',
+              background: '#0d0f13',
+              border: '1px solid #2f3336',
+              borderRadius: '20px',
+              padding: '22px',
+              boxShadow: '0 20px 60px rgba(0, 0, 0, 0.9)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+              <div>
+                <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#fff' }}>Xyz v1.0</div>
+                <div style={{ fontSize: '0.8rem', color: '#71767b' }}>What shipped in this haul</div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close changelog"
+                onClick={() => setShowChangelog(false)}
+                style={{
+                  background: 'rgba(255, 255, 255, 0.06)',
+                  border: '1px solid #2f3336',
+                  color: '#fff',
+                  width: '34px',
+                  height: '34px',
+                  borderRadius: '50%',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '10px', color: '#d1d5db', fontSize: '0.92rem', lineHeight: 1.45 }}>
+              {V1_CHANGELOG.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
