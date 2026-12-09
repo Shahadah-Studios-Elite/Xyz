@@ -368,6 +368,190 @@ export default function App() {
       </form>
     );
   }
+
+  const displayedPosts =
+    feedTab === 'following'
+      ? posts.filter((p) => followingIds.includes(p.user_id) || p.user_id === session.user.id)
+      : posts;
+
+  const shownFeedPosts = displayedPosts.slice(0, feedVisibleCount);
+
+  const bookmarkedPosts = posts.filter((p) => bookmarkedIds.includes(p.id));
+  const shownBookmarkedPosts = bookmarkedPosts.slice(0, bookmarkVisibleCount);
+
+  const singlePost = selectedPostId
+    ? posts.find((p) => String(p.id) === String(selectedPostId))
+    : null;
+
+  const mentionMatches =
+    mentionQuery !== null
+      ? allUsers
+          .filter((u) => u.username.toLowerCase().includes(mentionQuery))
+          .slice(0, 5)
+      : [];
+
+  return (
+    <div className="layout">
+      <NavDrawer
+        profile={profile}
+        currentUserId={session.user.id}
+        view={view}
+        selectedUserId={selectedUserId}
+        isStaff={isStaff}
+        unreadCount={unreadCount}
+        onNavigate={(newView) => {
+          setView(newView);
+          window.history.replaceState(null, '', '#/');
+          if (newView === 'explore') setExploreQuery('');
+          if (newView === 'messages') fetchAllUsers();
+          if (newView === 'bookmarks') {
+            setBookmarkVisibleCount(5);
+            fetchBookmarks(session.user.id);
+            fetchPosts();
+          }
+          if (newView === 'feed') {
+            setFeedVisibleCount(5);
+            fetchPosts();
+            fetchFollowing(session.user.id);
+            fetchBookmarks(session.user.id);
+          }
+          if (newView === 'admin') fetchAllUsers();
+          fetchUnreadCount(session.user.id);
+        }}
+        onOpenOwnProfile={() => openUserProfile(session.user.id)}
+        onLogout={() => {
+          supabase.auth.signOut();
+          setShowLanding(true);
+        }}
+      />
+
+      <main className="feed">
+        {debugError && (
+          <div style={{ background: '#7f1d1d', color: '#fecaca', padding: '12px 16px', fontSize: '0.9rem', borderBottom: '1px solid #f4212e' }}>
+            {debugError}
+          </div>
+        )}
+
+        {view === 'profile' && selectedUserId ? (
+          <UserViewer
+            targetUserId={selectedUserId}
+            currentUserId={session.user.id}
+            isStaff={isStaff}
+            onBack={() => {
+              setView('feed');
+              setFeedVisibleCount(5);
+              window.history.replaceState(null, '', '#/');
+              fetchPosts();
+              fetchFollowing(session.user.id);
+            }}
+            onSelectUser={(uid) => openUserProfile(uid)}
+            onProfileUpdated={() => fetchProfile(session.user.id)}
+          />
+        ) : view === 'explore' ? (
+          <ExploreView
+            currentUserId={session.user.id}
+            isStaff={isStaff}
+            initialQuery={exploreQuery}
+            onOpenProfile={openUserProfile}
+          />
+        ) : view === 'notifications' ? (
+          <NotificationsView
+            currentUserId={session.user.id}
+            onOpenProfile={openUserProfile}
+            onNotificationsRead={() => setUnreadCount(0)}
+          />
+        ) : view === 'messages' ? (
+          <DirectMessages
+            currentUsername={profile?.username || ''}
+            allUsers={allUsers}
+          />
+        ) : view === 'bookmarks' ? (
+          <>
+            <div className="header">Bookmarks ({bookmarkedPosts.length})</div>
+            {bookmarkedPosts.length === 0 ? (
+              <div style={{ padding: '50px 20px', textAlign: 'center', color: '#71767b' }}>
+                No bookmarks yet! Tap the bookmark icon on any post to save it here.
+              </div>
+            ) : (
+              <>
+                {shownBookmarkedPosts.map((post) => (
+                  <PostCard
+                    key={post.id}
+                    post={post}
+                    currentUserId={session.user.id}
+                    isStaff={isStaff}
+                    isBookmarked={true}
+                    onOpenProfile={openUserProfile}
+                    onSearchTag={handleSearchHashtag}
+                    onViewPost={openSinglePost}
+                    onRefresh={() => {
+                      fetchBookmarks(session.user.id);
+                      fetchPosts();
+                    }}
+                  />
+                ))}
+
+                {bookmarkVisibleCount < bookmarkedPosts.length && (
+                  <div style={{ padding: '20px', textAlign: 'center' }}>
+                    <button
+                      className="btn-primary"
+                      onClick={() => setBookmarkVisibleCount((prev) => prev + 5)}
+                    >
+                      Load More ({bookmarkedPosts.length - bookmarkVisibleCount} remaining)
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </>
+        ) : view === 'post' && selectedPostId ? (
+          <>
+            <div className="header" style={{ justifyContent: 'space-between' }}>
+              <span>Xyz Post</span>
+              <button
+                type="button"
+                className="tab-pill"
+                onClick={() => {
+                  setSelectedPostId(null);
+                  setView('feed');
+                  window.history.replaceState(null, '', '#/');
+                }}
+              >
+                ← Back to Home
+              </button>
+            </div>
+
+            {!singlePost ? (
+              <div style={{ padding: '40px 20px', textAlign: 'center', color: '#71767b' }}>
+                Post not found.
+              </div>
+            ) : (
+              <div
+                onClick={(e) => {
+                  const target = e.target as HTMLElement;
+                  if (target.dataset?.mention) {
+                    e.stopPropagation();
+                    openUserProfileByUsername(target.dataset.mention);
+                  }
+                }}
+              >
+                <PostCard
+                  post={singlePost}
+                  currentUserId={session.user.id}
+                  isStaff={isStaff}
+                  isBookmarked={bookmarkedIds.includes(singlePost.id)}
+                  onOpenProfile={openUserProfile}
+                  onSearchTag={handleSearchHashtag}
+                  onViewPost={openSinglePost}
+                  onRefresh={() => {
+                    fetchBookmarks(session.user.id);
+                    fetchPosts();
+                  }}
+                />
+              </div>
+            )}
+          </>
+        ) : view === 'feed' ? (
           <>
             <div className="header" style={{ paddingBottom: '10px', flexDirection: 'column', alignItems: 'stretch', gap: '10px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -541,86 +725,7 @@ export default function App() {
                 </button>
               </div>
             </div>
-              {showImageInput && (
-                <input
-                  type="url"
-                  placeholder="Paste image URL (https://...)"
-                  value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
-                />
-              )}
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <button
-                    type="button"
-                    onClick={() => setShowImageInput(!showImageInput)}
-                    style={{
-                      background: 'rgba(29, 155, 240, 0.12)',
-                      border: 'none',
-                      color: '#1d9bf0',
-                      padding: '6px 12px',
-                      borderRadius: '9999px',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      cursor: 'pointer',
-                      fontSize: '0.85rem',
-                      fontWeight: 700,
-                    }}
-                  >
-                    <ImageIcon size={16} /> Image URL
-                  </button>
-                  <span style={{ fontSize: '0.82rem', color: newPost.length >= 260 ? '#f4212e' : '#71767b' }}>
-                    {newPost.length} / 280
-                  </span>
-                </div>
-
-                <button className="btn-primary" onClick={handleCreatePost}>
-                  Post
-                </button>
-              </div>
-            </div>
-                {showImageInput && (
-                <input
-                  type="url"
-                  placeholder="Paste image URL (https://...)"
-                  value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
-                />
-              )}
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <button
-                    type="button"
-                    onClick={() => setShowImageInput(!showImageInput)}
-                    style={{
-                      background: 'rgba(29, 155, 240, 0.12)',
-                      border: 'none',
-                      color: '#1d9bf0',
-                      padding: '6px 12px',
-                      borderRadius: '9999px',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      cursor: 'pointer',
-                      fontSize: '0.85rem',
-                      fontWeight: 700,
-                    }}
-                  >
-                    <ImageIcon size={16} /> Image URL
-                  </button>
-                  <span style={{ fontSize: '0.82rem', color: newPost.length >= 260 ? '#f4212e' : '#71767b' }}>
-                    {newPost.length} / 280
-                  </span>
-                </div>
-
-                <button className="btn-primary" onClick={handleCreatePost}>
-                  Post
-                </button>
-              </div>
-            </div>
             {displayedPosts.length === 0 ? (
               <div style={{ padding: '40px 20px', textAlign: 'center', color: '#71767b' }}>
                 {feedTab === 'following'
