@@ -88,7 +88,9 @@ export default function LandingPage({
         ))}
 
         <div
+          className="logo"
           style={{
+            
             position: 'absolute',
             top: '26px',
             fontSize: '1.25rem',
