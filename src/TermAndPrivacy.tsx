@@ -75,7 +75,7 @@ export default function TermAndPrivacy({ onBack }: TermAndPrivacyProps) {
             className={`tab-pill ${activeTab === 'privacy' ? 'active' : ''}`}
             onClick={() => setActiveTab('privacy')}
           >
-            <Shield size={16} /> Privacy Policy
+            <Shield size={16} /> Privacy & Policy
           </button>
         </div>
 
@@ -100,7 +100,7 @@ export default function TermAndPrivacy({ onBack }: TermAndPrivacyProps) {
                   Terms of Service
                 </h1>
                 <p style={{ fontSize: '0.84rem', color: '#71767b' }}>
-                  Effective Date: December 8, 2026 | Operated by Shahadah_Studios
+                  Effective Date: December 8, 2026 | Operated by Shahadah Studios Elite
                 </p>
               </div>
 
@@ -210,7 +210,7 @@ export default function TermAndPrivacy({ onBack }: TermAndPrivacyProps) {
                   5. Your Rights and Data Deletion
                 </h2>
                 <p style={{ color: '#cbd5e1' }}>
-                  You may edit your public profile information or delete your own posts and replies at any time within the application. To request complete account deletion, contact the platform administration directly through Xyz.
+                  You may edit your public profile information or delete your own posts and replies at any time within the application. To request complete account deletion, contact the platform administration directly through Xyz DMs when the owner is avaliable.
                 </p>
               </section>
             </>
