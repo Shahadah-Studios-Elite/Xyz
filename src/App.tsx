@@ -15,12 +15,14 @@ export default function App() {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [showLanding, setShowLanding] = useState<boolean>(
-    !window.location.hash.startsWith('#/users/')
+    !window.location.hash.startsWith('#/users/') &&
+    !window.location.hash.startsWith('#/posts/')
   );
   const [showLegal, setShowLegal] = useState<boolean>(false);
-  const [view, setView] = useState<'feed' | 'explore' | 'notifications' | 'messages' | 'bookmarks' | 'profile' | 'admin'>('feed');
+  const [view, setView] = useState<'feed' | 'explore' | 'notifications' | 'messages' | 'bookmarks' | 'profile' | 'post' | 'admin'>('feed');
   const [feedTab, setFeedTab] = useState<'all' | 'following'>('all');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
   const [exploreQuery, setExploreQuery] = useState<string>('');
   const [feedVisibleCount, setFeedVisibleCount] = useState<number>(5);
   const [bookmarkVisibleCount, setBookmarkVisibleCount] = useState<number>(5);
@@ -45,7 +47,7 @@ export default function App() {
       setSession(session);
       if (session) {
         initUserData(session.user.id);
-        checkUrlForUserProfile();
+        checkUrlRoute();
       }
     });
 
@@ -55,19 +57,29 @@ export default function App() {
       else setProfile(null);
     });
 
-    const handleHashChange = () => checkUrlForUserProfile();
+    const handleHashChange = () => checkUrlRoute();
     window.addEventListener('hashchange', handleHashChange);
 
     fetchPosts();
     fetchAllUsers();
+    checkUrlRoute();
     return () => {
       subscription.unsubscribe();
       window.removeEventListener('hashchange', handleHashChange);
     };
   }, []);
 
-  const checkUrlForUserProfile = async () => {
+  const checkUrlRoute = async () => {
     const hash = window.location.hash;
+    const postMatch = hash.match(/^#\/posts\/([^/]+)/);
+    if (postMatch && postMatch[1]) {
+      setShowLanding(false);
+      setShowLegal(false);
+      setSelectedPostId(decodeURIComponent(postMatch[1]));
+      setView('post');
+      return;
+    }
+
     const match = hash.match(/^#\/users\/([^/]+)/);
     if (match && match[1]) {
       const targetUsername = decodeURIComponent(match[1]);
@@ -176,6 +188,13 @@ export default function App() {
     if (data?.username) {
       window.history.replaceState(null, '', `#/users/${encodeURIComponent(data.username)}`);
     }
+  };
+
+  const openSinglePost = (postId: string | number) => {
+    const idStr = String(postId);
+    setSelectedPostId(idStr);
+    setView('post');
+    window.history.replaceState(null, '', `#/posts/${encodeURIComponent(idStr)}`);
   };
 
   const openUserProfileByUsername = async (targetUsername: string) => {
@@ -360,6 +379,10 @@ export default function App() {
   const bookmarkedPosts = posts.filter((p) => bookmarkedIds.includes(p.id));
   const shownBookmarkedPosts = bookmarkedPosts.slice(0, bookmarkVisibleCount);
 
+  const singlePost = selectedPostId
+    ? posts.find((p) => String(p.id) === String(selectedPostId))
+    : null;
+
   const mentionMatches =
     mentionQuery !== null
       ? allUsers
@@ -460,6 +483,7 @@ export default function App() {
                     isBookmarked={true}
                     onOpenProfile={openUserProfile}
                     onSearchTag={handleSearchHashtag}
+                    onViewPost={openSinglePost}
                     onRefresh={() => {
                       fetchBookmarks(session.user.id);
                       fetchPosts();
@@ -478,6 +502,53 @@ export default function App() {
                   </div>
                 )}
               </>
+            )}
+          </>
+        ) : view === 'post' && selectedPostId ? (
+          <>
+            <div className="header" style={{ justifyContent: 'space-between' }}>
+              <span>Xyz Post</span>
+              <button
+                type="button"
+                className="tab-pill"
+                onClick={() => {
+                  setSelectedPostId(null);
+                  setView('feed');
+                  window.history.replaceState(null, '', '#/');
+                }}
+              >
+                ← Back to Home
+              </button>
+            </div>
+
+            {!singlePost ? (
+              <div style={{ padding: '40px 20px', textAlign: 'center', color: '#71767b' }}>
+                Post not found.
+              </div>
+            ) : (
+              <div
+                onClick={(e) => {
+                  const target = e.target as HTMLElement;
+                  if (target.dataset?.mention) {
+                    e.stopPropagation();
+                    openUserProfileByUsername(target.dataset.mention);
+                  }
+                }}
+              >
+                <PostCard
+                  post={singlePost}
+                  currentUserId={session.user.id}
+                  isStaff={isStaff}
+                  isBookmarked={bookmarkedIds.includes(singlePost.id)}
+                  onOpenProfile={openUserProfile}
+                  onSearchTag={handleSearchHashtag}
+                  onViewPost={openSinglePost}
+                  onRefresh={() => {
+                    fetchBookmarks(session.user.id);
+                    fetchPosts();
+                  }}
+                />
+              </div>
             )}
           </>
         ) : view === 'feed' ? (
@@ -681,6 +752,7 @@ export default function App() {
                       isBookmarked={bookmarkedIds.includes(post.id)}
                       onOpenProfile={openUserProfile}
                       onSearchTag={handleSearchHashtag}
+                      onViewPost={openSinglePost}
                       onRefresh={() => {
                         fetchBookmarks(session.user.id);
                         fetchPosts();
