@@ -813,3 +813,21 @@ mposer {
     border-radius: 18px !important;
   }
 }
+/* Custom sleek scrollbar for the self-contained Xyz Landing Page */
+.xyz-landing-scroller {
+  scrollbar-width: thin;
+  scrollbar-color: #2f3336 #000000;
+}
+
+.xyz-landing-scroller::-webkit-scrollbar {
+  width: 6px;
+}
+
+.xyz-landing-scroller::-webkit-scrollbar-track {
+  background: #000000;
+}
+
+.xyz-landing-scroller::-webkit-scrollbar-thumb {
+  background: #2f3336;
+  border-radius: 9999px;
+}
