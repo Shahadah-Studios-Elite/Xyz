@@ -10,6 +10,7 @@ import { ExploreView, NotificationsView } from './compnents/ExploreAndAlerts';
 import DirectMessages from './compnents/DirectMessages';
 import Zyxbot from './Zyxbot';
 import { Image as ImageIcon, Crown } from 'lucide-react';
+import XyzPics from './compnents/XyzPics';
 
 export default function App() {
   const [session, setSession] = useState<any>(null);
@@ -19,7 +20,7 @@ export default function App() {
     !window.location.hash.startsWith('#/posts/')
   );
   const [showLegal, setShowLegal] = useState<boolean>(false);
-  const [view, setView] = useState<'feed' | 'explore' | 'notifications' | 'messages' | 'bookmarks' | 'profile' | 'post' | 'admin'>('feed');
+  const [view, setView] = useState<'feed' | 'explore' | 'pics' | 'notifications' | 'messages' | 'bookmarks' | 'profile' | 'post' | 'admin'>('feed');
   const [feedTab, setFeedTab] = useState<'all' | 'following'>('all');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
@@ -447,7 +448,15 @@ export default function App() {
             onSelectUser={(uid) => openUserProfile(uid)}
             onProfileUpdated={() => fetchProfile(session.user.id)}
           />
-        ) : view === 'explore' ? (
+         ) : view === 'pics' ? (
+       <XyzPics
+         posts={posts}
+         currentUserId={session.user.id}
+         onOpenProfile={openUserProfile}
+         onRefresh={fetchPosts}
+       />
+   
+    ) : view === 'explore' ? (
           <ExploreView
             currentUserId={session.user.id}
             isStaff={isStaff}
