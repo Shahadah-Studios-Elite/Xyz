@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { containsProfanity } from '../profanity';
-import { Heart, MessageCircle, Trash2, Crown, Send, Bookmark, ExternalLink, X } from 'lucide-react';
+import { Heart, MessageCircle, Trash2, Crown, Send, Bookmark, ExternalLink, X, BarChart2, CheckCircle2 } from 'lucide-react';
 
 interface PostCardProps {
   post: any;
@@ -13,6 +13,8 @@ interface PostCardProps {
   onViewPost?: (postId: string | number) => void;
   onRefresh: () => void;
 }
+
+const VOTE_PREFIX = '__VOTE__:';
 
 function formatRelativeTime(isoDate: string): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - new Date(isoDate).getTime()) / 1000));
@@ -26,6 +28,32 @@ function formatRelativeTime(isoDate: string): string {
   return new Date(isoDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
+function parsePostFeatures(rawContent: string) {
+  let cleanText = rawContent;
+  let pollOptions: string[] | null = null;
+  let quotedPostId: string | null = null;
+
+  const pollMatch = cleanText.match(/\[poll:\s*([^\]]+)\]/i);
+  if (pollMatch && pollMatch[1]) {
+    const opts = pollMatch[1]
+      .split('|')
+      .map((o) => o.trim())
+      .filter(Boolean)
+      .slice(0, 4);
+    if (opts.length >= 2) {
+      pollOptions = opts;
+      cleanText = cleanText.replace(pollMatch[0], '').trim();
+    }
+  }
+
+  const quoteMatch = cleanText.match(/(?:https?:\/\/[^\s#]+)?#\/posts\/([a-zA-Z0-9_-]+)/);
+  if (quoteMatch && quoteMatch[1]) {
+    quotedPostId = quoteMatch[1];
+    cleanText = cleanText.replace(quoteMatch[0], '').trim();
+  }
+
+  return { cleanText, pollOptions, quotedPostId };
+}
 export default function PostCard({
   post,
   currentUserId,
@@ -37,13 +65,29 @@ export default function PostCard({
   onRefresh,
 }: PostCardProps) {
   const likesList = post.likes || [];
-  const repliesList = post.replies || [];
+  const allReplies = post.replies || [];
+
+  const voteReplies = allReplies.filter(
+    (r: any) => typeof r.content === 'string' && r.content.startsWith(VOTE_PREFIX)
+  );
+  const repliesList = allReplies.filter(
+    (r: any) => !(typeof r.content === 'string' && r.content.startsWith(VOTE_PREFIX))
+  );
+
+  const { cleanText, pollOptions, quotedPostId } = parsePostFeatures(post.content || '');
 
   const initialLiked = likesList.some((l: any) => l.user_id === currentUserId);
   const [liked, setLiked] = useState<boolean>(initialLiked);
   const [likeCount, setLikeCount] = useState<number>(likesList.length);
   const [bookmarked, setBookmarked] = useState<boolean>(isBookmarked);
   const [zoomedImage, setZoomedImage] = useState<string | null>(null);
+  const [quotedPost, setQuotedPost] = useState<any>(null);
+  const [voting, setVoting] = useState<boolean>(false);
+
+  const [showReplies, setShowReplies] = useState<boolean>(false);
+  const [visibleRepliesCount, setVisibleRepliesCount] = useState<number>(5);
+  const [replyText, setReplyText] = useState<string>('');
+  const [sendingReply, setSendingReply] = useState<boolean>(false);
 
   useEffect(() => {
     setBookmarked(isBookmarked);
@@ -58,10 +102,85 @@ export default function PostCard({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [zoomedImage]);
 
-  const [showReplies, setShowReplies] = useState<boolean>(false);
-  const [visibleRepliesCount, setVisibleRepliesCount] = useState<number>(5);
-  const [replyText, setReplyText] = useState<string>('');
-  const [sendingReply, setSendingReply] = useState<boolean>(false);
+  useEffect(() => {
+    if (!quotedPostId || String(quotedPostId) === String(post.id)) {
+      setQuotedPost(null);
+      return;
+    }
+
+    let cancelled = false;
+    const loadQuotedPost = async () => {
+      const { data: qPost } = await supabase
+        .from('posts')
+        .select('*')
+        .eq('id', quotedPostId)
+        .single();
+
+      if (!qPost || cancelled) return;
+
+      const { data: qProf } = await supabase
+        .from('profiles')
+        .select('username, role, avatar')
+        .eq('id', qPost.user_id)
+        .single();
+
+      if (!cancelled) {
+        setQuotedPost({
+          ...qPost,
+          profiles: qProf || { username: 'user', role: 'user', avatar: '🚀' },
+        });
+      }
+    };
+
+    loadQuotedPost();
+    return () => {
+      cancelled = true;
+    };
+  }, [quotedPostId, post.id]);
+
+  // Tally latest vote per user
+  const latestVoteByUser = new Map<string, { optionIndex: number; replyId: string }>();
+  voteReplies.forEach((v: any) => {
+    const idx = parseInt(v.content.slice(VOTE_PREFIX.length), 10);
+    if (!Number.isNaN(idx)) {
+      latestVoteByUser.set(v.user_id, { optionIndex: idx, replyId: v.id });
+    }
+  });
+
+  const userVote = latestVoteByUser.get(currentUserId);
+  const totalVotes = latestVoteByUser.size;
+  const optionCounts = (pollOptions || []).map((_, idx) => {
+    let count = 0;
+    latestVoteByUser.forEach((val) => {
+      if (val.optionIndex === idx) count += 1;
+    });
+    return count;
+  });
+
+  const handleVote = async (optionIdx: number) => {
+    if (voting) return;
+    setVoting(true);
+
+    if (userVote) {
+      await supabase
+        .from('replies')
+        .delete()
+        .eq('post_id', post.id)
+        .eq('user_id', currentUserId)
+        .like('content', `${VOTE_PREFIX}%`);
+    }
+
+    if (!userVote || userVote.optionIndex !== optionIdx) {
+      await supabase.from('replies').insert({
+        post_id: post.id,
+        user_id: currentUserId,
+        content: `${VOTE_PREFIX}${optionIdx}`,
+      });
+    }
+
+    setVoting(false);
+    onRefresh();
+  };
 
   const handleToggleLike = async () => {
     if (liked) {
@@ -98,11 +217,11 @@ export default function PostCard({
     onRefresh();
   };
 
-  const handleOpenSinglePost = () => {
+  const handleOpenSinglePost = (targetId: string | number = post.id) => {
     if (onViewPost) {
-      onViewPost(post.id);
+      onViewPost(targetId);
     } else {
-      window.location.hash = `#/posts/${encodeURIComponent(String(post.id))}`;
+      window.location.hash = `#/posts/${encodeURIComponent(String(targetId))}`;
     }
   };
 
@@ -239,8 +358,127 @@ export default function PostCard({
         )}
       </div>
 
-      <p>{renderFormattedContent(post.content)}</p>
+      {cleanText && <p>{renderFormattedContent(cleanText)}</p>}
 
+      {pollOptions && (
+        <div
+          style={{
+            marginLeft: '38px',
+            marginTop: '8px',
+            background: '#0d0f13',
+            border: '1px solid #202327',
+            borderRadius: '14px',
+            padding: '12px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', color: '#71767b', fontWeight: 700 }}>
+            <BarChart2 size={14} color="#1d9bf0" />
+            <span>Poll · {totalVotes} {totalVotes === 1 ? 'vote' : 'votes'}</span>
+          </div>
+
+          {pollOptions.map((opt, idx) => {
+            const votesForOpt = optionCounts[idx] || 0;
+            const pct = totalVotes > 0 ? Math.round((votesForOpt / totalVotes) * 100) : 0;
+            const isSelected = userVote?.optionIndex === idx;
+
+            return (
+              <button
+                key={idx}
+                type="button"
+                disabled={voting}
+                onClick={() => handleVote(idx)}
+                style={{
+                  position: 'relative',
+                  overflow: 'hidden',
+                  background: '#050608',
+                  border: isSelected ? '1px solid #1d9bf0' : '1px solid #262a30',
+                  borderRadius: '10px',
+                  padding: '9px 12px',
+                  color: '#fff',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  fontSize: '0.9rem',
+                  fontWeight: isSelected ? 700 : 500,
+                }}
+              >
+                <span
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: `${pct}%`,
+                    background: isSelected ? 'rgba(29, 155, 240, 0.25)' : 'rgba(255, 255, 255, 0.06)',
+                    transition: 'width 0.25s ease',
+                    pointerEvents: 'none',
+                  }}
+                />
+                <span style={{ position: 'relative', zIndex: 1, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  {opt}
+                  {isSelected && <CheckCircle2 size={14} color="#1d9bf0" />}
+                </span>
+                <span style={{ position: 'relative', zIndex: 1, fontSize: '0.82rem', color: '#9ca3af' }}>
+                  {pct}%
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {quotedPost && (
+        <div
+          onClick={(e) => {
+            e.stopPropagation();
+            handleOpenSinglePost(quotedPost.id);
+          }}
+          style={{
+            marginLeft: '38px',
+            marginTop: '8px',
+            background: '#0a0b0d',
+            border: '1px solid #2f3336',
+            borderRadius: '14px',
+            padding: '12px',
+            cursor: 'pointer',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '6px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.84rem' }}>
+            <span>{quotedPost.profiles?.role === 'owner' ? '♛' : quotedPost.profiles?.avatar || '🚀'}</span>
+            <span style={{ fontWeight: 700, color: '#fff' }}>@{quotedPost.profiles?.username}</span>
+            {quotedPost.profiles?.role === 'owner' && <Crown size={13} color="#ffd400" />}
+            <span style={{ color: '#71767b', fontSize: '0.78rem' }}>
+              · {formatRelativeTime(quotedPost.created_at)}
+            </span>
+          </div>
+          <div style={{ fontSize: '0.9rem', color: '#d1d5db', lineHeight: 1.4 }}>
+            {parsePostFeatures(quotedPost.content || '').cleanText}
+          </div>
+          {quotedPost.image_url && (
+            <img
+              src={quotedPost.image_url}
+              alt="Quoted post attachment"
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).style.display = 'none';
+              }}
+              style={{
+                maxHeight: '160px',
+                borderRadius: '10px',
+                objectFit: 'cover',
+                marginTop: '4px',
+              }}
+            />
+          )}
+        </div>
+      )}
       {post.image_url && (
         <div style={{ paddingLeft: '38px', marginTop: '6px' }}>
           <img
@@ -297,7 +535,7 @@ export default function PostCard({
         <button
           type="button"
           className="action-btn"
-          onClick={handleOpenSinglePost}
+          onClick={() => handleOpenSinglePost(post.id)}
           title="View Post"
         >
           <ExternalLink size={16} />
