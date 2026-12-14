@@ -26,7 +26,7 @@ export default function XyzPics({
   const [imageUrlInput, setImageUrlInput] = useState('');
   const [uploading, setUploading] = useState(false);
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -49,7 +49,7 @@ export default function XyzPics({
       if (data.secure_url) {
         setImageUrlInput(data.secure_url);
       } else {
-        alert('Upload failed. Make sure "xyz_pics_unsigned" is saved as an Unsigned preset in Cloudinary.');
+        alert(data.error?.message || 'Upload failed. Cloudinary unsigned preset.');
       }
     } catch {
       alert('Network error while uploading image.');
