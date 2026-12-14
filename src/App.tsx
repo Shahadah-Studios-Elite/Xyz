@@ -370,10 +370,15 @@ export default function App() {
     );
   }
 
+  const regularPosts = posts.filter((p) => {
+    const text = typeof p.content === 'string' ? p.content.toLowerCase() : '';
+    return !text.startsWith('[pic]') && !text.includes('#xyzpics');
+  });
+
   const displayedPosts =
     feedTab === 'following'
-      ? posts.filter((p) => followingIds.includes(p.user_id) || p.user_id === session.user.id)
-      : posts;
+      ? regularPosts.filter((p) => followingIds.includes(p.user_id) || p.user_id === session.user.id)
+      : regularPosts;
 
   const shownFeedPosts = displayedPosts.slice(0, feedVisibleCount);
 
