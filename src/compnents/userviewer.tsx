@@ -14,12 +14,12 @@ interface UserViewerProps {
 
 const PRESET_AVATARS = [
   '🚀', '🔥', '⚡', '💎', '🌙', '🛸',
+  
   '👾', '🎮', '🎧', '💻', '🤖', '🕹️',
-  '🏀', '⚽', '🏆', '🎯',  '🎨',
+  '🏀', '⚽', '🏆', '🎯', '🎨',
   '🌊', '🌋', '❄️', '🌪️', '☀️', '🪐',
-   '👑', '⭐', '💫','X',
+   '👑', '⭐', '💫',
 ];
-
 
 export default function UserViewer({
   targetUserId,
@@ -31,6 +31,7 @@ export default function UserViewer({
 }: UserViewerProps) {
   const [userProfile, setUserProfile] = useState<any>(null);
   const [userPosts, setUserPosts] = useState<any[]>([]);
+  const [visibleCount, setVisibleCount] = useState<number>(5);
   const [loading, setLoading] = useState(true);
 
   const [isFollowing, setIsFollowing] = useState(false);
@@ -48,6 +49,7 @@ export default function UserViewer({
   const isOwnProfile = targetUserId === currentUserId;
 
   useEffect(() => {
+    setVisibleCount(5);
     loadProfileAndPosts();
     setIsEditing(false);
     setFollowModal(null);
@@ -75,7 +77,9 @@ export default function UserViewer({
       .eq('user_id', targetUserId)
       .order('created_at', { ascending: false });
 
-    const { data: allProfs } = await supabase.from('profiles').select('id, username, role, avatar');
+    const { data: allProfs } = await supabase
+      .from('profiles')
+      .select('id, username, role, avatar');
     const { data: allLikes } = await supabase.from('likes').select('user_id, post_id');
     const { data: allReplies } = await supabase
       .from('replies')
@@ -85,9 +89,14 @@ export default function UserViewer({
     const profMap = new Map((allProfs || []).map((p: any) => [p.id, p]));
     const authorInfo = prof
       ? { username: prof.username, role: prof.role, avatar: prof.avatar }
-      : { username: 'utilisateur', role: 'user', avatar: '🚀' };
+      : { username: 'user', role: 'user', avatar: '🚀' };
 
-    const enrichedPosts = (rawPosts || []).map((post: any) => ({
+    const regularUserPosts = (rawPosts || []).filter((post: any) => {
+      const text = typeof post.content === 'string' ? post.content.toLowerCase() : '';
+      return !text.startsWith('[pic]') && !text.includes('#xyzpics');
+    });
+
+    const enrichedPosts = regularUserPosts.map((post: any) => ({
       ...post,
       profiles: authorInfo,
       likes: (allLikes || []).filter((l: any) => l.post_id === post.id),
@@ -95,7 +104,7 @@ export default function UserViewer({
         .filter((r: any) => r.post_id === post.id)
         .map((r: any) => ({
           ...r,
-          profiles: profMap.get(r.user_id) || { username: 'utilisateur' },
+          profiles: profMap.get(r.user_id) || { username: 'user' },
         })),
     }));
 
@@ -126,6 +135,7 @@ export default function UserViewer({
     setIsFollowing(fList.some((f: any) => f.follower_id === currentUserId));
     setLoading(false);
   };
+
   const handleToggleFollow = async () => {
     if (isOwnProfile) return;
     if (isFollowing) {
@@ -190,6 +200,7 @@ export default function UserViewer({
   });
 
   const isOwner = userProfile.role === 'owner';
+  const shownPosts = userPosts.slice(0, visibleCount);
   return (
     <div>
       <div className="header" style={{ justifyContent: 'flex-start', gap: '16px' }}>
@@ -236,14 +247,13 @@ export default function UserViewer({
               height: '84px',
               borderRadius: '50%',
               background: '#0a0b0d',
-              border: isOwner ? '3px solid #ffd400' : '3px solid #202327',
+              border: isOwner ? '3px solid #ffd400' : '3px solid #2f3336',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               fontSize: '2.2rem',
               fontWeight: 900,
               color: isOwner ? '#ffd400' : '#fff',
-              boxShadow: '0 6px 20px rgba(0,0,0,0.7)',
             }}
           >
             {isOwner ? '♛' : userProfile.avatar || '🚀'}
@@ -280,6 +290,7 @@ export default function UserViewer({
             </button>
           )}
         </div>
+
         {isEditing && isOwnProfile ? (
           <form
             onSubmit={handleSaveProfile}
@@ -462,16 +473,29 @@ export default function UserViewer({
           @{userProfile.username} hasn't posted anything yet.
         </div>
       ) : (
-        userPosts.map((post) => (
-          <PostCard
-            key={post.id}
-            post={post}
-            currentUserId={currentUserId}
-            isStaff={isStaff}
-            onOpenProfile={onSelectUser}
-            onRefresh={loadProfileAndPosts}
-          />
-        ))
+        <>
+          {shownPosts.map((post) => (
+            <PostCard
+              key={post.id}
+              post={post}
+              currentUserId={currentUserId}
+              isStaff={isStaff}
+              onOpenProfile={onSelectUser}
+              onRefresh={loadProfileAndPosts}
+            />
+          ))}
+
+          {visibleCount < userPosts.length && (
+            <div style={{ padding: '20px', textAlign: 'center' }}>
+              <button
+                className="btn-primary"
+                onClick={() => setVisibleCount((prev) => prev + 5)}
+              >
+                Load More ({userPosts.length - visibleCount} remaining)
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
