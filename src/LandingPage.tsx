@@ -25,9 +25,9 @@ const STARS = [
 
 const V1_CHANGELOG = [
   'Nighttime crescent moon scroll intro for Xyz.',
-  'Click-to-zoom image lightbox and relative timestamps on posts.',
-  'Live @mention autocomplete, clickable #hashtags, and post bookmarks.',
-  'Profanity filter, Zyx mascot bot, and Terms & Privacy page.',
+  'Bug fixes on the whole site. Mode for your experience',
+  'New XyzPics part with Scroll-style images and uploading',
+  'Profanity filter, Smarter Zyxbot, Terms & Privacy page and Polls.',
 ];
 
 export default function LandingPage({
@@ -426,7 +426,7 @@ export default function LandingPage({
                 textDecoration: 'underline',
               }}
             >
-              Xyz v1.0 Changelog
+              Xyz v1.0.1 Changelog
             </button>
             <button
               type="button"
