@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Support Us - Xyz</title>
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <style>
     :root {
       --bg-color: #0d0f12;
@@ -200,18 +200,56 @@
       color: var(--text-secondary);
       font-size: 0.875rem;
     }
+    /* Funding Goals Grid */
+  .goals-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .goal-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+
+  .badge {
+    display: inline-block;
+    background-color: rgba(59, 130, 246, 0.12);
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    margin-bottom: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .goal-card h3 {
+    font-size: 1.1rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .goal-card p {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+  }
+
   </style>
 </head>
 <body>
 
   <header>
-    <a href="./index.html" class="brand">
-      <img src="./favicon.svg" alt="Xyz Logo" />
+    <a href="./" class="brand">
+      <img src="/favicon.svg" alt="Xyz Logo" />
       <span>Xyz</span>
     </a>
     <nav>
-      <a href="./index.html">Home</a>
-      <a href="./support-us.html" class="active">Support Us</a>
+      <a href="./">Home</a>
+      <a href="./support-us" class="active">Support Us</a>
     </nav>
   </header>
 
@@ -219,6 +257,25 @@
     <section class="hero">
       <h1>Support Xyz</h1>
       <p>Keep the servers running, help us build new features, and keep Xyz free and accessible for everyone.</p>
+    </section>
+    <section class="goals-grid">
+      <div class="goal-card">
+        <span class="badge">Goal 1</span>
+        <h3>A Real Domain</h3>
+        <p>Help us move off our free subdomain onto a permanent home like <strong>xyz.top</strong> or <strong>xyz.live</strong>.</p>
+      </div>
+
+      <div class="goal-card">
+        <span class="badge">Goal 2</span>
+        <h3>Supabase Pro</h3>
+        <p>Keep posts, user accounts, and instant DMs fast and reliable with higher database limits as more people join.</p>
+      </div>
+
+      <div class="goal-card">
+        <span class="badge">Goal 3</span>
+        <h3>Cloudinary Pro</h3>
+        <p>Give <strong>XyzPics</strong> more storage and bandwidth so everyone can upload crisp, high-resolution images without limits.</p>
+      </div>
     </section>
 
     <section class="grid">
