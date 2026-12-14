@@ -120,8 +120,8 @@ export default function XyzPics({
           alignItems: 'center',
         }}
       >
-        <div style={{ fontWeight: 900, fontSize: '1.15rem', letterSpacing: '-0.4px' }}>
-          XyzPics <span style={{ color: '#1d9bf0', fontSize: '0.82rem', fontWeight: 700 }}>· Reels</span>
+        <div className="logo" style={{ fontWeight: 900, fontSize: '1.15rem', letterSpacing: '-0.4px' }}>
+          XyzPics <span style={{ color: '#1d9bf0', fontSize: '0.82rem', fontWeight: 700 }}>· Boards</span>
         </div>
 
         <button
