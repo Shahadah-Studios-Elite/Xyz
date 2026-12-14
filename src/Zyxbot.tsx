@@ -16,6 +16,29 @@ interface BotMessage {
   text: string;
 }
 
+const TRIVIA_QUESTIONS = [
+  {
+    q: 'What protocol powers Xyz Direct Messages with zero server storage?',
+    a: ['webrtc', 'peerjs', 'p2p'],
+    answerLabel: 'WebRTC / PeerJS',
+  },
+  {
+    q: 'What hex color code is pure OLED pitch-black used across Xyz?',
+    a: ['#000000', '000000', '#000', '000'],
+    answerLabel: '#000000',
+  },
+  {
+    q: 'What is the maximum character length of a post on Xyz?',
+    a: ['280'],
+    answerLabel: '280 characters',
+  },
+  {
+    q: 'How many options can you put inside an Xyz [poll: ...] tag (max)?',
+    a: ['4', 'four'],
+    answerLabel: '4 options',
+  },
+];
+
 export default function Zyxbot({
   username,
   role,
@@ -27,18 +50,21 @@ export default function Zyxbot({
   const isOwner = role === 'owner';
 
   const quickPrompts = isOwner
-    ? ['/stats', '/staff', 'How do DMs work?', 'Tell me a fun fact!']
-    : ['How do DMs work?', 'Who owns Xyz?',  'Tell me a fun fact!'];
+    ? ['/stats', '/trivia', 'How do polls work?', 'How do I quote a post?']
+    : ['How do polls work?', 'How do I quote a post?', '/trivia', 'How do DMs work?'];
 
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
+  const [triviaIndex, setTriviaIndex] = useState<number | null>(null);
+  const [triviaScore, setTriviaScore] = useState<number>(0);
+
   const [messages, setMessages] = useState<BotMessage[]>([
     {
       id: 'welcome',
       sender: 'zyx',
       text: isOwner
-        ? `Welcome back, Owner @${username}! Owner commands unlocked: type /stats, /users, /staff, or /announce <message>.`
-        : `Hey${username ? ` @${username}` : ''}! I'm Zyx, the official Xyz mascot bot. Ask me anything about Xyz features or tap a prompt below!`,
+        ? `Welcome back, Owner @${username}! Type /stats, /users, /staff, /announce <msg>, or /trivia to test your Xyz knowledge.`
+        : `Hey${username ? ` @${username}` : ''}! I'm Zyx, the official Xyz mascot. Ask me about polls, quoting posts, DMs, or type /trivia to play!`,
     },
   ]);
 
@@ -54,10 +80,33 @@ export default function Zyxbot({
     const trimmed = rawText.trim();
     const q = trimmed.toLowerCase();
 
+    // Active trivia answer check
+    if (triviaIndex !== null && !trimmed.startsWith('/')) {
+      const currentQ = TRIVIA_QUESTIONS[triviaIndex];
+      const isCorrect = currentQ.a.some((ans) => q.includes(ans));
+      const nextScore = isCorrect ? triviaScore + 1 : triviaScore;
+      setTriviaScore(nextScore);
+
+      const nextIdx = triviaIndex + 1;
+      if (nextIdx < TRIVIA_QUESTIONS.length) {
+        setTriviaIndex(nextIdx);
+        return `${isCorrect ? 'Correct!' : `Not quite — it was ${currentQ.answerLabel}.`} Score: ${nextScore}/${TRIVIA_QUESTIONS.length}. Next question: ${TRIVIA_QUESTIONS[nextIdx].q}`;
+      } else {
+        setTriviaIndex(null);
+        return `${isCorrect ? 'Spot on!' : `Close — it was ${currentQ.answerLabel}.`} Trivia complete! Final Score: ${nextScore}/${TRIVIA_QUESTIONS.length}. Type /trivia anytime to play again!`;
+      }
+    }
+
+    if (q === '/trivia') {
+      setTriviaIndex(0);
+      setTriviaScore(0);
+      return `Xyz Trivia Started! Question 1 of ${TRIVIA_QUESTIONS.length}: ${TRIVIA_QUESTIONS[0].q}`;
+    }
+
     // Owner-only commands
     if (trimmed.startsWith('/')) {
       if (!isOwner) {
-        return 'Access denied: Slash commands are restricted to the Xyz Owner (@Shahadah_Studios).';
+        return 'Access denied: Admin slash commands are restricted to @Shahadah_Studios. Everyone can use /trivia!';
       }
 
       if (q === '/stats') {
@@ -90,20 +139,32 @@ export default function Zyxbot({
         return 'Announcement handler not connected.';
       }
 
-      return 'Available Owner Commands: /stats, /users, /staff, /announce <text>';
+      return 'Available Commands: /stats, /users, /staff, /announce <text>, /trivia';
     }
 
+    if (q.includes('poll') || q.includes('vote')) {
+      return 'To create a poll, add [poll: Option 1 | Option 2 | Option 3] anywhere in your post (up to 4 options). Xyz turns it into live clickable vote bars automatically!';
+    }
+    if (q.includes('quote') || q.includes('embed') || q.includes('share')) {
+      return 'To quote a post, click "View Post" on any post, copy its #/posts/<id> link from the address bar, and paste it into your new post!';
+    }
+    if (q.includes('bookmark') || q.includes('save')) {
+      return 'Tap the Bookmark icon on any post to save it to your private Bookmarks tab in the navigation drawer.';
+    }
+    if (q.includes('image') || q.includes('zoom') || q.includes('photo')) {
+      return 'Click any image in a post to open the full-screen lightbox viewer (press Esc or click outside to close). In DMs, tap the image button to send files P2P!';
+    }
     if (q.includes('who are you') || q.includes('zyx')) {
-      return "I'm Zyx, your pitch-black cyber mascot on Xyz! I help you explore feeds, connect with friends, and keep the vibes clean.";
+      return "I'm Zyx, your pitch-black cyber mascot on Xyz! I help you explore feeds, run polls, quote posts, and play /trivia.";
     }
     if (q.includes('owner') || q.includes('creator') || q.includes('shahadah')) {
       return 'Xyz was created and is owned by @Shahadah_Studios, rocking the exclusive Gold Crown! Admins and Moderators help keep the community running smoothly.';
     }
     if (q.includes('dm') || q.includes('message') || q.includes('peer')) {
-      return 'Direct Messages on Xyz run 100% peer-to-peer via PeerJS! You can send live messages and image files directly between browsers with zero database storage.';
+      return 'Direct Messages on Xyz run 100% peer-to-peer via PeerJS! You can send live text and image files directly between browsers with zero database storage.';
     }
-    if (q.includes('frame') || q.includes('profile') || q.includes('avatar') || q.includes('banner')) {
-      return 'Open your Profile and click "Edit Profile" to pick an avatar and set your bio!';
+    if (q.includes('profile') || q.includes('avatar') || q.includes('banner')) {
+      return 'Open your Profile and click "Edit Profile" to choose from 36 preset avatars, set your display name, write a bio, and pick a banner color!';
     }
     if (q.includes('hashtag') || q.includes('#') || q.includes('explore')) {
       return 'Type any #hashtag in your posts to turn it into a clickable blue link, or visit Explore to search trending posts and people!';
@@ -111,18 +172,10 @@ export default function Zyxbot({
     if (q.includes('mention') || q.includes('@')) {
       return 'Type @ followed by a username while writing a post—my live autocomplete menu will pop up so you can tag friends in one tap.';
     }
-    if (q.includes('fact') || q.includes('joke')) {
-      const facts = [
-        'Fun fact: Pure #000000 black pixels actually turn completely off on OLED screens, saving battery while looking sleek!',
-        'Fun fact: Your Xyz DMs and DM image uploads travel straight from browser to browser over WebRTC without ever touching a database!',
-        'Fun fact: Xyz is powered by React, TypeScript, Supabase, PeerJS, and pure pitch-black energy.',
-      ];
-      return facts[Math.floor(Math.random() * facts.length)];
-    }
 
     return isOwner
-      ? 'Owner mode active! Try /stats, /users, /staff, or /announce <message>.'
-      : "Beep boop! Ask me about DMs, Avatar Frames, #hashtags, @mentions, or tap one of the quick buttons below!";
+      ? 'Owner mode active! Ask about polls, quoting posts, or try /stats, /users, /staff, /announce, or /trivia.'
+      : 'Ask me how polls work, how to quote a post, DMs, bookmarks, or type /trivia to play!';
   };
 
   const handleSend = async (textToSend?: string) => {
@@ -328,7 +381,7 @@ export default function Zyxbot({
           >
             <input
               type="text"
-              placeholder={isOwner ? 'Ask Zyx or type /stats...' : 'Ask Zyx anything...'}
+              placeholder={triviaIndex !== null ? 'Type your trivia answer...' : 'Ask Zyx anything...'}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               style={{
