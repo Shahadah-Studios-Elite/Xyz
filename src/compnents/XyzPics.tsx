@@ -10,9 +10,6 @@ interface XyzPicsProps {
   onRefresh: () => void;
 }
 
-const CLOUDINARY_CLOUD_NAME = 'dkew2i36';
-const CLOUDINARY_UPLOAD_PRESET = 'xyz_pics_unsigned';
-
 export default function XyzPics({
   posts,
   currentUserId,
@@ -20,13 +17,15 @@ export default function XyzPics({
   onRefresh,
 }: XyzPicsProps) {
   const picPosts = posts.filter((p) => Boolean(p.image_url));
+  const [visibleCount, setVisibleCount] = useState<number>(5);
+  const shownPics = picPosts.slice(0, visibleCount);
 
   const [showPublishModal, setShowPublishModal] = useState(false);
   const [caption, setCaption] = useState('');
   const [imageUrlInput, setImageUrlInput] = useState('');
   const [uploading, setUploading] = useState(false);
 
-   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -39,25 +38,23 @@ export default function XyzPics({
     try {
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+      formData.append('upload_preset', 'xyz_pics_unsigned');
 
       const res = await fetch(
-        `https://api.cloudinary.com/v1_1/dkew2i36/image/upload
-`,
+        'https://api.cloudinary.com/v1_1/dkew2i36/image/upload',
         { method: 'POST', body: formData }
       );
       const data = await res.json();
       if (data.secure_url) {
         setImageUrlInput(data.secure_url);
       } else {
-        alert(data.error?.message || 'Upload failed. Cloudinary unsigned preset.');
+        alert(data.error?.message || 'Upload failed. Check your Cloudinary unsigned preset.');
       }
     } catch {
       alert('Network error while uploading image.');
     }
     setUploading(false);
   };
-
   const handlePublishPic = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!imageUrlInput.trim()) {
@@ -106,6 +103,7 @@ export default function XyzPics({
     }
     onRefresh();
   };
+
   return (
     <div style={{ position: 'relative', height: 'calc(100vh - 2px)', background: '#000' }}>
       <div
@@ -123,7 +121,7 @@ export default function XyzPics({
         }}
       >
         <div style={{ fontWeight: 900, fontSize: '1.15rem', letterSpacing: '-0.4px' }}>
-          XyzPics <span style={{ color: '#1d9bf0', fontSize: '0.82rem', fontWeight: 700 }}>· Boards</span>
+          XyzPics <span style={{ color: '#1d9bf0', fontSize: '0.82rem', fontWeight: 700 }}>· Reels</span>
         </div>
 
         <button
@@ -141,7 +139,6 @@ export default function XyzPics({
           <Plus size={16} /> Publish Pic
         </button>
       </div>
-
       {picPosts.length === 0 ? (
         <div style={{ padding: '80px 20px', textAlign: 'center', color: '#71767b' }}>
           No XyzPics yet! Tap <strong>Publish Pic</strong> to share the first visual post.
@@ -154,7 +151,7 @@ export default function XyzPics({
             scrollSnapType: 'y mandatory',
           }}
         >
-          {picPosts.map((post, index) => {
+          {shownPics.map((post, index) => {
             const isOwner = post.profiles?.role === 'owner';
             const liked = (post.likes || []).some((l: any) => l.user_id === currentUserId);
             const likeCount = (post.likes || []).length;
@@ -216,7 +213,7 @@ export default function XyzPics({
                       {isOwner && <Crown size={15} color="#ffd400" />}
                     </div>
                     <div style={{ fontSize: '0.92rem', color: '#e5e7eb', lineHeight: 1.4 }}>
-                      {post.content}
+                      {post.content.replace(/^\[pic\]\s*/i, '')}
                     </div>
                   </div>
 
@@ -250,6 +247,25 @@ export default function XyzPics({
               </div>
             );
           })}
+
+          {visibleCount < picPosts.length && (
+            <div
+              style={{
+                scrollSnapAlign: 'start',
+                padding: '36px 20px',
+                textAlign: 'center',
+                background: '#000',
+              }}
+            >
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => setVisibleCount((prev) => prev + 5)}
+              >
+                Load More ({picPosts.length - visibleCount} remaining)
+              </button>
+            </div>
+          )}
         </div>
       )}
 
