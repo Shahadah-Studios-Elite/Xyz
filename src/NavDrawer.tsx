@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Profile } from './supabaseClient';
-import { Home, User, ShieldAlert, LogOut, Menu, X, Bell, Search, Mail, Bookmark } from 'lucide-react';
+import { Home, User, ShieldAlert, LogOut, Menu, X, Bell, Search, Mail, Bookmark, Camera } from 'lucide-react';
 
 interface NavDrawerProps {
   profile: Profile | null;
@@ -34,6 +34,15 @@ export default function NavDrawer({
       icon: <Home size={22} />,
       active: view === 'feed',
       onClick: () => onNavigate('feed'),
+      visible: true,
+      badge: 0,
+    },
+    {
+      id: 'pics',
+      label: 'XyzPics',
+      icon: <Camera size={22} />,
+      active: view === 'pics',
+      onClick: () => onNavigate('pics'),
       visible: true,
       badge: 0,
     },
@@ -92,7 +101,6 @@ export default function NavDrawer({
       badge: 0,
     },
   ];
-
   const handleItemClick = (action: () => void) => {
     action();
     setMobileOpen(false);
