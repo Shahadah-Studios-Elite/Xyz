@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Support Us - Xyz</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <style>
+    :root {
+      --bg-color: #0d0f12;
+      --card-bg: #161920;
+      --border-color: #262b36;
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --paypal-blue: #0070ba;
+      --paypal-hover: #005ea6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-primary);
+      line-height: 1.6;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border-color);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 1100px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: var(--text-primary);
+      font-weight: 700;
+      font-size: 1.25rem;
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+    }
+
+    nav a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      margin-left: 1.5rem;
+      font-size: 0.95rem;
+      transition: color 0.2s;
+    }
+
+    nav a:hover,
+    nav a.active {
+      color: var(--text-primary);
+    }
+
+    main {
+      flex: 1;
+      max-width: 850px;
+      width: 100%;
+      margin: 3rem auto;
+      padding: 0 1.5rem;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    .hero h1 {
+      font-size: 2.5rem;
+      margin-bottom: 0.75rem;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      color: var(--text-secondary);
+      font-size: 1.1rem;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 3rem;
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .card h2 {
+      font-size: 1.25rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .card p {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .btn {
+      display: inline-block;
+      text-align: center;
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background-color 0.2s, transform 0.1s;
+      cursor: pointer;
+      border: none;
+      font-size: 0.95rem;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-paypal {
+      background-color: var(--paypal-blue);
+      color: #ffffff;
+    }
+
+    .btn-paypal:hover {
+      background-color: var(--paypal-hover);
+    }
+
+    .btn-secondary {
+      background-color: #262b36;
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      background-color: #323846;
+    }
+
+    .other-ways {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 2rem;
+    }
+
+    .other-ways h3 {
+      margin-bottom: 1rem;
+      font-size: 1.2rem;
+    }
+
+    .other-ways ul {
+      list-style: none;
+    }
+
+    .other-ways li {
+      padding: 0.6rem 0;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    .other-ways li:last-child {
+      border-bottom: none;
+    }
+
+    .other-ways strong {
+      color: var(--text-primary);
+    }
+
+    footer {
+      border-top: 1px solid var(--border-color);
+      text-align: center;
+      padding: 1.5rem;
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a href="./index.html" class="brand">
+      <img src="./favicon.svg" alt="Xyz Logo" />
+      <span>Xyz</span>
+    </a>
+    <nav>
+      <a href="./index.html">Home</a>
+      <a href="./support-us.html" class="active">Support Us</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Support Xyz</h1>
+      <p>Keep the servers running, help us build new features, and keep Xyz free and accessible for everyone.</p>
+    </section>
+
+    <section class="grid">
+      
+      <div class="card">
+        <div>
+          <h2>One-Time Donation</h2>
+          <p>Chip in any amount via PayPal to help cover hosting, domains, and storage.</p>
+        </div>
+  
+        <a href="https://paypal.com" 
+           target="_blank" 
+           rel="noopener noreferrer" 
+           class="btn btn-paypal">
+          Donate with PayPal
+        </a>
+      </div>
+
+      <!-- Monthly / Tiered Support Card -->
+      <div class="card">
+        <div>
+          <h2>Monthly Supporter</h2>
+          <p>Become a recurring backer to help us plan long-term updates and infrastructure upgrades.</p>
+        </div>
+        <a href="#comingsoon" onclick="alert('Demo placeholder: Monthly membership checkout coming soon!'); return false;" class="btn btn-secondary">
+          Become a Member
+        </a>
+      </div>
+    </section>
+
+        <section class="other-ways">
+      <h3>Free Ways to Support Us</h3>
+      <ul>
+        <li><strong>Spread the Word:</strong> Share <a href="https://.xyzzx.duckdns.org" style="color: var(--accent); text-decoration: none;">xyzzx.duckdns.org</a> with friends or post about us on social media.</li>
+        <li><strong>Report Bugs &amp; Feedback:</strong> Let us know if something breaks or suggest features you want to see next.</li>
+        <li><strong>Bookmark &amp; Visit Often:</strong> Simply using the site and coming back helps our community grow.</li>
+      </ul>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Xyz - See the latest. Thank you for helping keep the project alive.</p>
+  </footer>
+
+</body>
+</html>
