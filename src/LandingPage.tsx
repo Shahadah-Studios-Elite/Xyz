@@ -450,7 +450,7 @@ export default function LandingPage({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Xyz v1.0 Changelog"
+          aria-label="Xyz v1.0.1 Changelog"
           onClick={() => setShowChangelog(false)}
           style={{
             position: 'fixed',
@@ -477,7 +477,7 @@ export default function LandingPage({
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
               <div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#fff' }}>Xyz v1.0</div>
+                <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#fff' }}>Xyz v1.0.1</div>
                 <div style={{ fontSize: '0.8rem', color: '#71767b' }}>What shipped in this haul</div>
               </div>
               <button
