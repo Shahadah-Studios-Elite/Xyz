@@ -25,7 +25,7 @@ const STARS = [
 
 const V1_CHANGELOG = [
   'Nighttime crescent moon scroll intro for Xyz.',
-  'Bug fixes on the whole site. Mode for your experience',
+  'Bug fixes on the whole site. Made for your experience',
   'New XyzPics part with Scroll-style images and uploading',
   'Profanity filter, Smarter Zyxbot, Terms & Privacy page and Polls.',
 ];
