@@ -42,7 +42,8 @@ export default function XyzPics({
       formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
 
       const res = await fetch(
-        `https://cloudinary.com/{CLOUDINARY_CLOUD_NAME}/image/upload`,
+        `https://api.cloudinary.com/v1_1/dkew2i36/image/upload
+`,
         { method: 'POST', body: formData }
       );
       const data = await res.json();
