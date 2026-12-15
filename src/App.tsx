@@ -6,11 +6,11 @@ import TermAndPrivacy from './TermAndPrivacy';
 import NavDrawer from './NavDrawer';
 import UserViewer from './compnents/userviewer';
 import PostCard from './compnents/PostCard';
+import XyzPics from './compnents/XyzPics';
 import { ExploreView, NotificationsView } from './compnents/ExploreAndAlerts';
 import DirectMessages from './compnents/DirectMessages';
 import Zyxbot from './Zyxbot';
 import { Image as ImageIcon, Crown } from 'lucide-react';
-import XyzPics from './compnents/XyzPics';
 
 export default function App() {
   const [session, setSession] = useState<any>(null);
@@ -20,14 +20,15 @@ export default function App() {
     !window.location.hash.startsWith('#/posts/')
   );
   const [showLegal, setShowLegal] = useState<boolean>(false);
-  const [view, setView] = useState<'feed' | 'explore' | 'pics' | 'notifications' | 'messages' | 'bookmarks' | 'profile' | 'post' | 'admin'>('feed');
+  const [view, setView] = useState<'feed' | 'pics' | 'explore' | 'notifications' | 'messages' | 'bookmarks' | 'profile' | 'post' | 'admin'>('feed');
   const [feedTab, setFeedTab] = useState<'all' | 'following'>('all');
+  const [feedSearch, setFeedSearch] = useState<string>('');
+  const [mediaOnly, setMediaOnly] = useState<boolean>(false);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
   const [exploreQuery, setExploreQuery] = useState<string>('');
   const [feedVisibleCount, setFeedVisibleCount] = useState<number>(5);
   const [bookmarkVisibleCount, setBookmarkVisibleCount] = useState<number>(5);
-
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
@@ -43,6 +44,7 @@ export default function App() {
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [debugError, setDebugError] = useState<string | null>(null);
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
@@ -69,7 +71,6 @@ export default function App() {
       window.removeEventListener('hashchange', handleHashChange);
     };
   }, []);
-
   const checkUrlRoute = async () => {
     const hash = window.location.hash;
     const postMatch = hash.match(/^#\/posts\/([^/]+)/);
@@ -111,6 +112,7 @@ export default function App() {
     const { data } = await supabase.from('profiles').select('*').eq('id', userId).single();
     if (data) setProfile(data);
   };
+
   const fetchFollowing = async (userId: string) => {
     const { data } = await supabase
       .from('follows')
@@ -118,7 +120,6 @@ export default function App() {
       .eq('follower_id', userId);
     if (data) setFollowingIds(data.map((row: any) => row.following_id));
   };
-
   const fetchBookmarks = async (userId: string) => {
     const { data } = await supabase
       .from('bookmarks')
@@ -140,8 +141,9 @@ export default function App() {
     setDebugError(null);
     const { data: rawPosts, error: postErr } = await supabase
       .from('posts')
-      .select('*')
-      .order('created_at', { ascending: false });
+      .select('id, content, image_url, user_id, created_at')
+      .order('created_at', { ascending: false })
+      .limit(50);
 
     if (postErr) {
       setDebugError('Error loading posts: ' + postErr.message);
@@ -152,7 +154,7 @@ export default function App() {
     const { data: allLikes } = await supabase.from('likes').select('user_id, post_id');
     const { data: allReplies } = await supabase
       .from('replies')
-      .select('*')
+      .select('id, post_id, user_id, content, created_at')
       .order('created_at', { ascending: true });
 
     const profMap = new Map((profs || []).map((p: any) => [p.id, p]));
@@ -234,7 +236,6 @@ export default function App() {
     setView('explore');
     window.history.replaceState(null, '', '#/');
   };
-
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSignUp) {
@@ -276,6 +277,7 @@ export default function App() {
       await fetchPosts();
     }
   };
+
   const handleRoleChange = async (targetUserId: string, newRole: Role) => {
     const { error } = await supabase
       .from('profiles')
@@ -296,7 +298,6 @@ export default function App() {
 
   const isStaff = Boolean(profile && ['owner', 'admin', 'moderator'].includes(profile.role));
   const canHire = Boolean(profile && ['owner', 'admin'].includes(profile.role));
-
   if (showLegal) {
     return <TermAndPrivacy onBack={() => setShowLegal(false)} />;
   }
@@ -369,20 +370,32 @@ export default function App() {
       </form>
     );
   }
-
-  const regularPosts = posts.filter((p) => {
+  const isXyzPic = (p: any) => {
     const text = typeof p.content === 'string' ? p.content.toLowerCase() : '';
-    return !text.startsWith('[pic]') && !text.includes('#xyzpics');
-  });
+    return text.startsWith('[pic]') || text.includes('#xyzpics');
+  };
 
-  const displayedPosts =
-    feedTab === 'following'
-      ? regularPosts.filter((p) => followingIds.includes(p.user_id) || p.user_id === session.user.id)
-      : regularPosts;
+  const regularPosts = posts.filter((p) => !isXyzPic(p));
+
+  const displayedPosts = regularPosts.filter((p) => {
+    if (feedTab === 'following' && !followingIds.includes(p.user_id) && p.user_id !== session.user.id) {
+      return false;
+    }
+    if (mediaOnly && !p.image_url) {
+      return false;
+    }
+    if (feedSearch.trim()) {
+      const q = feedSearch.trim().toLowerCase();
+      const matchText = p.content?.toLowerCase().includes(q);
+      const matchUser = p.profiles?.username?.toLowerCase().includes(q);
+      if (!matchText && !matchUser) return false;
+    }
+    return true;
+  });
 
   const shownFeedPosts = displayedPosts.slice(0, feedVisibleCount);
 
-  const bookmarkedPosts = posts.filter((p) => bookmarkedIds.includes(p.id));
+  const bookmarkedPosts = regularPosts.filter((p) => bookmarkedIds.includes(p.id));
   const shownBookmarkedPosts = bookmarkedPosts.slice(0, bookmarkVisibleCount);
 
   const singlePost = selectedPostId
@@ -395,7 +408,6 @@ export default function App() {
           .filter((u) => u.username.toLowerCase().includes(mentionQuery))
           .slice(0, 5)
       : [];
-
   return (
     <div className="layout">
       <NavDrawer
@@ -408,6 +420,7 @@ export default function App() {
         onNavigate={(newView) => {
           setView(newView);
           window.history.replaceState(null, '', '#/');
+          if (newView === 'pics') fetchPosts();
           if (newView === 'explore') setExploreQuery('');
           if (newView === 'messages') fetchAllUsers();
           if (newView === 'bookmarks') {
@@ -437,7 +450,6 @@ export default function App() {
             {debugError}
           </div>
         )}
-
         {view === 'profile' && selectedUserId ? (
           <UserViewer
             targetUserId={selectedUserId}
@@ -453,15 +465,14 @@ export default function App() {
             onSelectUser={(uid) => openUserProfile(uid)}
             onProfileUpdated={() => fetchProfile(session.user.id)}
           />
-         ) : view === 'pics' ? (
-       <XyzPics
-         posts={posts}
-         currentUserId={session.user.id}
-         onOpenProfile={openUserProfile}
-         onRefresh={fetchPosts}
-       />
-   
-    ) : view === 'explore' ? (
+        ) : view === 'pics' ? (
+          <XyzPics
+            posts={posts}
+            currentUserId={session.user.id}
+            onOpenProfile={openUserProfile}
+            onRefresh={fetchPosts}
+          />
+        ) : view === 'explore' ? (
           <ExploreView
             currentUserId={session.user.id}
             isStaff={isStaff}
@@ -603,11 +614,12 @@ export default function App() {
                   </button>
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: '10px' }}>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                 <button
-                  className={`tab-pill ${feedTab === 'all' ? 'active' : ''}`}
+                  className={`tab-pill ${feedTab === 'all' && !mediaOnly ? 'active' : ''}`}
                   onClick={() => {
                     setFeedTab('all');
+                    setMediaOnly(false);
                     setFeedVisibleCount(5);
                   }}
                 >
@@ -623,17 +635,41 @@ export default function App() {
                 >
                   Following
                 </button>
+                <button
+                  className={`tab-pill ${mediaOnly ? 'active' : ''}`}
+                  onClick={() => {
+                    setMediaOnly((prev) => !prev);
+                    setFeedVisibleCount(5);
+                  }}
+                >
+                  Media
+                </button>
+                <input
+                  type="text"
+                  placeholder="Filter feed..."
+                  value={feedSearch}
+                  onChange={(e) => {
+                    setFeedSearch(e.target.value);
+                    setFeedVisibleCount(5);
+                  }}
+                  style={{
+                    flex: 1,
+                    minWidth: '130px',
+                    padding: '6px 12px',
+                    borderRadius: '9999px',
+                    fontSize: '0.84rem',
+                  }}
+                />
               </div>
             </div>
 
             <div className="composer" style={{ position: 'relative' }}>
               <textarea
-                placeholder="What is happening?! (Use @mentions & #hashtags)"
+                placeholder="What is happening?! (Use @mentions, #hashtags, or [poll: A | B])"
                 maxLength={280}
                 value={newPost}
                 onChange={(e) => handleComposerChange(e.target.value)}
               />
-
               {mentionQuery !== null && mentionMatches.length > 0 && (
                 <div
                   style={{
@@ -699,6 +735,7 @@ export default function App() {
                   })}
                 </div>
               )}
+
               {showImageInput && (
                 <input
                   type="url"
@@ -739,10 +776,11 @@ export default function App() {
                 </button>
               </div>
             </div>
-
             {displayedPosts.length === 0 ? (
               <div style={{ padding: '40px 20px', textAlign: 'center', color: '#71767b' }}>
-                {feedTab === 'following'
+                {feedSearch.trim() || mediaOnly
+                  ? 'No posts match your current feed filter.'
+                  : feedTab === 'following'
                   ? 'Follow people in Explore to see their posts here!'
                   : 'No posts yet. Be the first to post!'}
               </div>
@@ -836,7 +874,7 @@ export default function App() {
       <Zyxbot
         username={profile?.username}
         role={profile?.role}
-        totalPosts={posts.length}
+        totalPosts={regularPosts.length}
         allUsers={allUsers}
         onNavigate={(newView) => setView(newView)}
         onPostAnnouncement={async (text) => {
