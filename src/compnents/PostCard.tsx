@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { containsProfanity } from '../profanity';
-import { Heart, MessageCircle, Trash2, Crown, Send, Bookmark, ExternalLink, X, BarChart2, CheckCircle2 } from 'lucide-react';
+import { Heart, MessageCircle, Trash2, Crown, Send, Bookmark, ExternalLink, X, BarChart2, CheckCircle2, Copy, Check } from 'lucide-react';
 
 interface PostCardProps {
   post: any;
@@ -53,6 +53,99 @@ function parsePostFeatures(rawContent: string) {
   }
 
   return { cleanText, pollOptions, quotedPostId };
+}
+
+function SpoilerSpan({ text }: { text: string }) {
+  const [revealed, setRevealed] = useState(false);
+  return (
+    <span
+      onClick={(e) => {
+        e.stopPropagation();
+        setRevealed((r) => !r);
+      }}
+      title={revealed ? 'Click to hide spoiler' : 'Click to reveal spoiler'}
+      style={{
+        background: revealed ? 'rgba(255,255,255,0.08)' : '#262a30',
+        color: revealed ? '#f3f4f6' : 'transparent',
+        borderRadius: '6px',
+        padding: '1px 6px',
+        cursor: 'pointer',
+        userSelect: revealed ? 'text' : 'none',
+        transition: 'all 0.15s ease',
+      }}
+    >
+      {text}
+    </span>
+  );
+}
+
+function CodeBlockBox({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    navigator.clipboard?.writeText(code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  return (
+    <div
+      onClick={(e) => e.stopPropagation()}
+      style={{
+        margin: '8px 0',
+        background: '#08090c',
+        border: '1px solid #262a30',
+        borderRadius: '12px',
+        overflow: 'hidden',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          padding: '5px 10px',
+          background: '#121418',
+          borderBottom: '1px solid #202327',
+          fontSize: '0.74rem',
+          color: '#71767b',
+        }}
+      >
+        <span>Code</span>
+        <button
+          type="button"
+          onClick={handleCopy}
+          style={{
+            background: 'none',
+            border: 'none',
+            color: copied ? '#10b981' : '#9ca3af',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
+            cursor: 'pointer',
+            fontSize: '0.74rem',
+            fontWeight: 700,
+          }}
+        >
+          {copied ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy</>}
+        </button>
+      </div>
+      <pre
+        style={{
+          margin: 0,
+          padding: '10px 12px',
+          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+          fontSize: '0.84rem',
+          color: '#e2e8f0',
+          overflowX: 'auto',
+          whiteSpace: 'pre-wrap',
+          wordBreak: 'break-word',
+        }}
+      >
+        {code}
+      </pre>
+    </div>
+  );
 }
 export default function PostCard({
   post,
@@ -138,7 +231,6 @@ export default function PostCard({
     };
   }, [quotedPostId, post.id]);
 
-  // Tally latest vote per user
   const latestVoteByUser = new Map<string, { optionIndex: number; replyId: string }>();
   voteReplies.forEach((v: any) => {
     const idx = parseInt(v.content.slice(VOTE_PREFIX.length), 10);
@@ -263,16 +355,66 @@ export default function PostCard({
     onRefresh();
   };
 
-  const renderFormattedContent = (text: string) => {
-    const parts = text.split(/([@#][a-zA-Z0-9_]+)/g);
-    return parts.map((part, idx) => {
-      if (part.startsWith('#') && part.length > 1) {
+  const renderInlineMarkdown = (segment: string, keyPrefix: string) => {
+    const tokenRegex =
+      /(\*\*[^*]+\*\*|\*[^*\n]+\*|~~[^~]+~~|\|\|[^|]+\|\||`[^`\n]+`|https?:\/\/[^\s<]+|[#@][a-zA-Z0-9_]+)/g;
+    const tokens = segment.split(tokenRegex);
+
+    return tokens.map((tok, i) => {
+      const k = `${keyPrefix}-${i}`;
+      if (!tok) return null;
+
+      if (tok.startsWith('**') && tok.endsWith('**') && tok.length > 4) {
+        return <strong key={k} style={{ color: '#fff', fontWeight: 800 }}>{tok.slice(2, -2)}</strong>;
+      }
+      if (tok.startsWith('*') && tok.endsWith('*') && tok.length > 2) {
+        return <em key={k} style={{ fontStyle: 'italic' }}>{tok.slice(1, -1)}</em>;
+      }
+      if (tok.startsWith('~~') && tok.endsWith('~~') && tok.length > 4) {
+        return <del key={k} style={{ color: '#9ca3af' }}>{tok.slice(2, -2)}</del>;
+      }
+      if (tok.startsWith('||') && tok.endsWith('||') && tok.length > 4) {
+        return <SpoilerSpan key={k} text={tok.slice(2, -2)} />;
+      }
+      if (tok.startsWith('`') && tok.endsWith('`') && tok.length > 2) {
+        return (
+          <code
+            key={k}
+            style={{
+              background: '#16181c',
+              border: '1px solid #2a2e35',
+              borderRadius: '6px',
+              padding: '1px 6px',
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+              fontSize: '0.86em',
+              color: '#38bdf8',
+            }}
+          >
+            {tok.slice(1, -1)}
+          </code>
+        );
+      }
+      if (tok.startsWith('http://') || tok.startsWith('https://')) {
+        return (
+          <a
+            key={k}
+            href={tok}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            style={{ color: '#1d9bf0', textDecoration: 'underline', wordBreak: 'break-all' }}
+          >
+            {tok}
+          </a>
+        );
+      }
+      if (tok.startsWith('#') && tok.length > 1) {
         return (
           <span
-            key={idx}
+            key={k}
             onClick={(e) => {
               e.stopPropagation();
-              if (onSearchTag) onSearchTag(part);
+              if (onSearchTag) onSearchTag(tok);
             }}
             style={{
               color: '#1d9bf0',
@@ -280,26 +422,37 @@ export default function PostCard({
               cursor: onSearchTag ? 'pointer' : 'default',
             }}
           >
-            {part}
+            {tok}
           </span>
         );
       }
-      if (part.startsWith('@') && part.length > 1) {
+      if (tok.startsWith('@') && tok.length > 1) {
         return (
           <span
-            key={idx}
-            data-mention={part.slice(1)}
+            key={k}
+            data-mention={tok.slice(1)}
             style={{
               color: '#1d9bf0',
               fontWeight: 600,
               cursor: 'pointer',
             }}
           >
-            {part}
+            {tok}
           </span>
         );
       }
-      return part;
+      return tok;
+    });
+  };
+
+  const renderFormattedContent = (text: string) => {
+    const blocks = text.split(/(```[\s\(\S\)]*?```)/g);
+    return blocks.map((block, bIdx) => {
+      if (block.startsWith('```') && block.endsWith('```') && block.length > 6) {
+        const inner = block.slice(3, -3).replace(/^\n/, '');
+        return <CodeBlockBox key={`cb-${bIdx}`} code={inner} />;
+      }
+      return <React.Fragment key={`txt-${bIdx}`}>{renderInlineMarkdown(block, `seg-${bIdx}`)}</React.Fragment>;
     });
   };
   const relativeTime = formatRelativeTime(post.created_at);
@@ -358,7 +511,7 @@ export default function PostCard({
         )}
       </div>
 
-      {cleanText && <p>{renderFormattedContent(cleanText)}</p>}
+      {cleanText && <div style={{ paddingLeft: '38px', lineHeight: 1.48, wordBreak: 'break-word' }}>{renderFormattedContent(cleanText)}</div>}
 
       {pollOptions && (
         <div
