@@ -39,6 +39,17 @@ const TRIVIA_QUESTIONS = [
   },
 ];
 
+const EIGHT_BALL_ANSWERS = [
+  'It is certain.',
+  'Without a doubt.',
+  'Yes, definitely.',
+  'Signs point to yes.',
+  'Ask again later.',
+  'Concentrate and ask again.',
+  'My sources say no.',
+  'Outlook not so good.',
+  'Very doubtful.',
+];
 export default function Zyxbot({
   username,
   role,
@@ -50,8 +61,8 @@ export default function Zyxbot({
   const isOwner = role === 'owner';
 
   const quickPrompts = isOwner
-    ? ['/stats', '/trivia', 'How do polls work?', 'How do I quote a post?']
-    : ['How do polls work?', 'How do I quote a post?', '/trivia', 'How do DMs work?'];
+    ? ['/stats', '/rps rock', '/8ball Will 2027 be huge?', 'Markdown guide']
+    : ['/rps rock', '/8ball Will I win today?', '/trivia', 'Markdown guide'];
 
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -63,8 +74,8 @@ export default function Zyxbot({
       id: 'welcome',
       sender: 'zyx',
       text: isOwner
-        ? `Welcome back, Owner @${username}! Type /stats, /users, /staff, /announce <msg>, or /trivia to test your Xyz knowledge.`
-        : `Hey${username ? ` @${username}` : ''}! I'm Zyx, the official Xyz mascot. Ask me about polls, quoting posts, DMs, or type /trivia to play!`,
+        ? `Welcome back, Owner @${username}! Commands: /stats, /users, /staff, /announce <msg>, /trivia, /rps <rock|paper|scissors>, /8ball <question>.`
+        : `Hey${username ? ` @${username}` : ''}! I'm Zyx. Try /rps rock, /8ball <question>, /trivia, or ask for the Markdown guide!`,
     },
   ]);
 
@@ -80,7 +91,6 @@ export default function Zyxbot({
     const trimmed = rawText.trim();
     const q = trimmed.toLowerCase();
 
-    // Active trivia answer check
     if (triviaIndex !== null && !trimmed.startsWith('/')) {
       const currentQ = TRIVIA_QUESTIONS[triviaIndex];
       const isCorrect = currentQ.a.some((ans) => q.includes(ans));
@@ -90,10 +100,10 @@ export default function Zyxbot({
       const nextIdx = triviaIndex + 1;
       if (nextIdx < TRIVIA_QUESTIONS.length) {
         setTriviaIndex(nextIdx);
-        return `${isCorrect ? 'Correct!' : `Not quite — it was ${currentQ.answerLabel}.`} Score: ${nextScore}/${TRIVIA_QUESTIONS.length}. Next question: ${TRIVIA_QUESTIONS[nextIdx].q}`;
+        return `${isCorrect ? 'Correct!' : `Not quite — it was ${currentQ.answerLabel}.`} Score: ${nextScore}/${TRIVIA_QUESTIONS.length}. Next: ${TRIVIA_QUESTIONS[nextIdx].q}`;
       } else {
         setTriviaIndex(null);
-        return `${isCorrect ? 'Spot on!' : `Close — it was ${currentQ.answerLabel}.`} Trivia complete! Final Score: ${nextScore}/${TRIVIA_QUESTIONS.length}. Type /trivia anytime to play again!`;
+        return `${isCorrect ? 'Spot on!' : `Close — it was ${currentQ.answerLabel}.`} Trivia complete! Final Score: ${nextScore}/${TRIVIA_QUESTIONS.length}. Type /trivia to play again!`;
       }
     }
 
@@ -103,10 +113,34 @@ export default function Zyxbot({
       return `Xyz Trivia Started! Question 1 of ${TRIVIA_QUESTIONS.length}: ${TRIVIA_QUESTIONS[0].q}`;
     }
 
-    // Owner-only commands
+    if (q.startsWith('/rps')) {
+      const choice = q.replace('/rps', '').trim();
+      const valid = ['rock', 'paper', 'scissors'] as const;
+      if (!valid.includes(choice as any)) {
+        return 'Usage: /rps rock, /rps paper, or /rps scissors';
+      }
+      const botPick = valid[Math.floor(Math.random() * valid.length)];
+      if (choice === botPick) {
+        return `You picked ${choice}, Zyx picked ${botPick} — It's a tie!`;
+      }
+      const userWins =
+        (choice === 'rock' && botPick === 'scissors') ||
+        (choice === 'paper' && botPick === 'rock') ||
+        (choice === 'scissors' && botPick === 'paper');
+      return `You picked ${choice}, Zyx picked ${botPick} — ${userWins ? 'You win!' : 'Zyx wins!'}`;
+    }
+
+    if (q.startsWith('/8ball')) {
+      const question = trimmed.slice(6).trim();
+      if (!question) {
+        return 'Ask a yes/no question! Example: /8ball Will Xyz hit 100 users?';
+      }
+      const answer = EIGHT_BALL_ANSWERS[Math.floor(Math.random() * EIGHT_BALL_ANSWERS.length)];
+      return `Magic 8-Ball says: ${answer}`;
+    }
     if (trimmed.startsWith('/')) {
       if (!isOwner) {
-        return 'Access denied: Admin slash commands are restricted to @Shahadah_Studios. Everyone can use /trivia!';
+        return 'Public commands: /rps <rock|paper|scissors>, /8ball <question>, /trivia. Admin commands are restricted to @Shahadah_Studios.';
       }
 
       if (q === '/stats') {
@@ -139,43 +173,26 @@ export default function Zyxbot({
         return 'Announcement handler not connected.';
       }
 
-      return 'Available Commands: /stats, /users, /staff, /announce <text>, /trivia';
+      return 'Commands: /stats, /users, /staff, /announce <text>, /rps <choice>, /8ball <question>, /trivia';
     }
 
+    if (q.includes('markdown') || q.includes('format') || q.includes('bold') || q.includes('code')) {
+      return 'Xyz Markdown: **bold**, *italic*, ~~strike~~, ||spoiler||, `inline code`, and ```code blocks``` with a Copy button!';
+    }
     if (q.includes('poll') || q.includes('vote')) {
-      return 'To create a poll, add [poll: Option 1 | Option 2 | Option 3] anywhere in your post (up to 4 options). Xyz turns it into live clickable vote bars automatically!';
+      return 'To create a poll, add [poll: Option 1 | Option 2 | Option 3] anywhere in your post (up to 4 options).';
     }
-    if (q.includes('quote') || q.includes('embed') || q.includes('share')) {
-      return 'To quote a post, click "View Post" on any post, copy its #/posts/<id> link from the address bar, and paste it into your new post!';
-    }
-    if (q.includes('bookmark') || q.includes('save')) {
-      return 'Tap the Bookmark icon on any post to save it to your private Bookmarks tab in the navigation drawer.';
-    }
-    if (q.includes('image') || q.includes('zoom') || q.includes('photo')) {
-      return 'Click any image in a post to open the full-screen lightbox viewer (press Esc or click outside to close). In DMs, tap the image button to send files P2P!';
-    }
-    if (q.includes('who are you') || q.includes('zyx')) {
-      return "I'm Zyx, your pitch-black cyber mascot on Xyz! I help you explore feeds, run polls, quote posts, and play /trivia.";
-    }
-    if (q.includes('owner') || q.includes('creator') || q.includes('shahadah')) {
-      return 'Xyz was created and is owned by @Shahadah_Studios, rocking the exclusive Gold Crown! Admins and Moderators help keep the community running smoothly.';
+    if (q.includes('quote') || q.includes('embed')) {
+      return 'Click "View Post" on any post, copy its #/posts/<id> link from the address bar, and paste it into your new post!';
     }
     if (q.includes('dm') || q.includes('message') || q.includes('peer')) {
-      return 'Direct Messages on Xyz run 100% peer-to-peer via PeerJS! You can send live text and image files directly between browsers with zero database storage.';
+      return 'Direct Messages on Xyz run 100% peer-to-peer via PeerJS with zero database storage!';
     }
-    if (q.includes('profile') || q.includes('avatar') || q.includes('banner')) {
-      return 'Open your Profile and click "Edit Profile" to choose from 36 preset avatars, set your display name, write a bio, and pick a banner color!';
-    }
-    if (q.includes('hashtag') || q.includes('#') || q.includes('explore')) {
-      return 'Type any #hashtag in your posts to turn it into a clickable blue link, or visit Explore to search trending posts and people!';
-    }
-    if (q.includes('mention') || q.includes('@')) {
-      return 'Type @ followed by a username while writing a post—my live autocomplete menu will pop up so you can tag friends in one tap.';
+    if (q.includes('owner') || q.includes('shahadah')) {
+      return 'Xyz was created and is owned by @Shahadah_Studios, rocking the exclusive Gold Crown!';
     }
 
-    return isOwner
-      ? 'Owner mode active! Ask about polls, quoting posts, or try /stats, /users, /staff, /announce, or /trivia.'
-      : 'Ask me how polls work, how to quote a post, DMs, bookmarks, or type /trivia to play!';
+    return 'Try /rps rock, /8ball <question>, /trivia, or ask for the Markdown guide!';
   };
 
   const handleSend = async (textToSend?: string) => {
@@ -381,7 +398,7 @@ export default function Zyxbot({
           >
             <input
               type="text"
-              placeholder={triviaIndex !== null ? 'Type your trivia answer...' : 'Ask Zyx anything...'}
+              placeholder={triviaIndex !== null ? 'Type your trivia answer...' : 'Ask Zyx or try /rps rock...'}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               style={{
