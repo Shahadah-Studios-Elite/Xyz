@@ -14,9 +14,9 @@ interface UserViewerProps {
 
 const PRESET_AVATARS = [
   '🚀', '🔥', '⚡', '💎', '🌙', '🛸',
-  
+ 
   '👾', '🎮', '🎧', '💻', '🤖', '🕹️',
-  '🏀', '⚽', '🏆', '🎯', '🎨',
+  '🏀', '⚽', '🏆', '🎯',  '🎨',
   '🌊', '🌋', '❄️', '🌪️', '☀️', '🪐',
    '👑', '⭐', '💫',
 ];
@@ -38,6 +38,7 @@ export default function UserViewer({
   const [followersList, setFollowersList] = useState<any[]>([]);
   const [followingList, setFollowingList] = useState<any[]>([]);
   const [followModal, setFollowModal] = useState<'followers' | 'following' | null>(null);
+  const [followVisibleCount, setFollowVisibleCount] = useState<number>(5);
 
   const [isEditing, setIsEditing] = useState(false);
   const [displayName, setDisplayName] = useState('');
@@ -50,6 +51,7 @@ export default function UserViewer({
 
   useEffect(() => {
     setVisibleCount(5);
+    setFollowVisibleCount(5);
     loadProfileAndPosts();
     setIsEditing(false);
     setFollowModal(null);
@@ -73,9 +75,10 @@ export default function UserViewer({
 
     const { data: rawPosts } = await supabase
       .from('posts')
-      .select('*')
+      .select('id, content, image_url, user_id, created_at')
       .eq('user_id', targetUserId)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(50);
 
     const { data: allProfs } = await supabase
       .from('profiles')
@@ -83,7 +86,7 @@ export default function UserViewer({
     const { data: allLikes } = await supabase.from('likes').select('user_id, post_id');
     const { data: allReplies } = await supabase
       .from('replies')
-      .select('*')
+      .select('id, post_id, user_id, content, created_at')
       .order('created_at', { ascending: true });
 
     const profMap = new Map((allProfs || []).map((p: any) => [p.id, p]));
@@ -109,7 +112,6 @@ export default function UserViewer({
     }));
 
     setUserPosts(enrichedPosts);
-
     const { data: rawFollowers } = await supabase
       .from('follows')
       .select('follower_id')
@@ -178,7 +180,6 @@ export default function UserViewer({
       onProfileUpdated();
     }
   };
-
   if (loading) {
     return (
       <div className="header">
@@ -201,6 +202,7 @@ export default function UserViewer({
 
   const isOwner = userProfile.role === 'owner';
   const shownPosts = userPosts.slice(0, visibleCount);
+
   return (
     <div>
       <div className="header" style={{ justifyContent: 'flex-start', gap: '16px' }}>
@@ -290,7 +292,6 @@ export default function UserViewer({
             </button>
           )}
         </div>
-
         {isEditing && isOwnProfile ? (
           <form
             onSubmit={handleSaveProfile}
@@ -422,52 +423,76 @@ export default function UserViewer({
 
             <div style={{ display: 'flex', gap: '18px', marginTop: '8px', fontSize: '0.92rem' }}>
               <span
-                onClick={() => setFollowModal(followModal === 'following' ? null : 'following')}
+                onClick={() => {
+                  setFollowVisibleCount(5);
+                  setFollowModal(followModal === 'following' ? null : 'following');
+                }}
                 style={{ cursor: 'pointer', color: '#71767b' }}
               >
                 <strong style={{ color: '#fff' }}>{followingList.length}</strong> Following
               </span>
               <span
-                onClick={() => setFollowModal(followModal === 'followers' ? null : 'followers')}
+                onClick={() => {
+                  setFollowVisibleCount(5);
+                  setFollowModal(followModal === 'followers' ? null : 'followers');
+                }}
                 style={{ cursor: 'pointer', color: '#71767b' }}
               >
                 <strong style={{ color: '#fff' }}>{followersList.length}</strong> Followers
               </span>
             </div>
+            {followModal && (() => {
+              const activeFollowList = followModal === 'followers' ? followersList : followingList;
+              const shownFollowList = activeFollowList.slice(0, followVisibleCount);
 
-            {followModal && (
-              <div style={{ marginTop: '10px', background: '#121418', border: '1px solid #202327', borderRadius: '14px', padding: '12px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontWeight: 700, fontSize: '0.9rem', color: '#1d9bf0' }}>
-                  <span>{followModal === 'followers' ? 'Followers' : 'Following'}</span>
-                  <button onClick={() => setFollowModal(null)} style={{ background: 'none', border: 'none', color: '#71767b', cursor: 'pointer' }}>✕</button>
+              return (
+                <div style={{ marginTop: '10px', background: '#121418', border: '1px solid #202327', borderRadius: '14px', padding: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontWeight: 700, fontSize: '0.9rem', color: '#1d9bf0' }}>
+                    <span>
+                      {followModal === 'followers' ? 'Followers' : 'Following'} ({activeFollowList.length})
+                    </span>
+                    <button onClick={() => setFollowModal(null)} style={{ background: 'none', border: 'none', color: '#71767b', cursor: 'pointer' }}>✕</button>
+                  </div>
+
+                  {activeFollowList.length === 0 ? (
+                    <div style={{ color: '#71767b', fontSize: '0.85rem' }}>No users yet.</div>
+                  ) : (
+                    <div style={{ maxHeight: '240px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      {shownFollowList.map((item: any, idx: number) => {
+                        const u = item.profiles;
+                        if (!u) return null;
+                        return (
+                          <div
+                            key={idx}
+                            onClick={() => {
+                              setFollowModal(null);
+                              onSelectUser(u.id);
+                            }}
+                            style={{ padding: '8px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
+                          >
+                            <span style={{ fontWeight: 700, color: '#fff' }}>@{u.username}</span>
+                            {u.role !== 'user' && <span className={`badge badge-${u.role}`}>{u.role}</span>}
+                          </div>
+                        );
+                      })}
+
+                      {followVisibleCount < activeFollowList.length && (
+                        <button
+                          type="button"
+                          className="load-more-comments-btn"
+                          onClick={() => setFollowVisibleCount((prev) => prev + 5)}
+                        >
+                          Load More ({activeFollowList.length - followVisibleCount} remaining)
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
-                {(followModal === 'followers' ? followersList : followingList).length === 0 ? (
-                  <div style={{ color: '#71767b', fontSize: '0.85rem' }}>No users yet.</div>
-                ) : (
-                  (followModal === 'followers' ? followersList : followingList).map((item: any, idx: number) => {
-                    const u = item.profiles;
-                    if (!u) return null;
-                    return (
-                      <div
-                        key={idx}
-                        onClick={() => {
-                          setFollowModal(null);
-                          onSelectUser(u.id);
-                        }}
-                        style={{ padding: '8px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
-                      >
-                        <span style={{ fontWeight: 700, color: '#fff' }}>@{u.username}</span>
-                        {u.role !== 'user' && <span className={`badge badge-${u.role}`}>{u.role}</span>}
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            )}
+              );
+            })()}
           </div>
         )}
       </div>
-
       {userPosts.length === 0 ? (
         <div style={{ padding: '40px 20px', textAlign: 'center', color: '#71767b' }}>
           @{userProfile.username} hasn't posted anything yet.
