@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Palette, Check, X } from 'lucide-react';
 
 interface XyzTheme {
@@ -123,102 +124,105 @@ export default function ThemeSwitcher() {
         />
       </button>
 
-      {open && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Choose Xyz Theme"
-          onClick={() => setOpen(false)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.82)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '18px',
-            zIndex: 110,
-          }}
-        >
+      {open &&
+        createPortal(
           <div
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Choose Xyz Theme"
+            onClick={() => setOpen(false)}
             style={{
-              width: '100%',
-              maxWidth: '420px',
-              background: activeTheme.surface,
-              border: `1px solid ${activeTheme.border}`,
-              borderRadius: '20px',
-              padding: '20px',
-              boxShadow: '0 20px 60px rgba(0, 0, 0, 0.9)',
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(0, 0, 0, 0.85)',
+              backdropFilter: 'blur(6px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '18px',
+              zIndex: 9998,
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-              <div>
-                <div style={{ fontWeight: 900, fontSize: '1.1rem', color: activeTheme.text }}>
-                  Xyz Themes
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: '100%',
+                maxWidth: '420px',
+                background: activeTheme.surface,
+                border: `1px solid ${activeTheme.border}`,
+                borderRadius: '20px',
+                padding: '20px',
+                boxShadow: '0 24px 70px rgba(0, 0, 0, 0.95)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                <div>
+                  <div style={{ fontWeight: 900, fontSize: '1.1rem', color: activeTheme.text }}>
+                    Xyz Themes
+                  </div>
+                  <div style={{ fontSize: '0.78rem', color: '#9ca3af' }}>
+                    Pick from 8 live palettes
+                  </div>
                 </div>
-                <div style={{ fontSize: '0.78rem', color: '#9ca3af' }}>
-                  Pick from 8 live palettes
-                </div>
+                <button
+                  type="button"
+                  aria-label="Close theme picker"
+                  onClick={() => setOpen(false)}
+                  style={{
+                    background: 'rgba(255,255,255,0.08)',
+                    border: 'none',
+                    color: '#fff',
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '50%',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <X size={16} />
+                </button>
               </div>
-              <button
-                type="button"
-                aria-label="Close theme picker"
-                onClick={() => setOpen(false)}
-                style={{
-                  background: 'rgba(255,255,255,0.08)',
-                  border: 'none',
-                  color: '#fff',
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '50%',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                }}
-              >
-                <X size={16} />
-              </button>
-            </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-              {XYZ_THEMES.map((t) => {
-                const selected = activeTheme.id === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setActiveTheme(t)}
-                    style={{
-                      background: t.bg,
-                      border: selected ? `2px solid ${t.accent}` : `1px solid ${t.border}`,
-                      borderRadius: '14px',
-                      padding: '12px',
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '8px',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ display: 'flex', gap: '5px' }}>
-                        <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: t.accent }} />
-                        <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: t.surface, border: `1px solid ${t.border}` }} />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                {XYZ_THEMES.map((t) => {
+                  const selected = activeTheme.id === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setActiveTheme(t)}
+                      style={{
+                        background: t.bg,
+                        border: selected ? `2px solid ${t.accent}` : `1px solid ${t.border}`,
+                        borderRadius: '14px',
+                        padding: '12px',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '8px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', gap: '5px' }}>
+                          <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: t.accent }} />
+                          <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: t.surface, border: `1px solid ${t.border}` }} />
+                        </div>
+                        {selected && <Check size={15} color={t.accent} />}
                       </div>
-                      {selected && <Check size={15} color={t.accent} />}
-                    </div>
-                    <div style={{ fontSize: '0.84rem', fontWeight: 700, color: t.text }}>
-                      {t.name}
-                    </div>
-                  </button>
-                );
-              })}
+                      <div style={{ fontSize: '0.84rem', fontWeight: 700, color: t.text }}>
+                        {t.name}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </>
   );
 }
