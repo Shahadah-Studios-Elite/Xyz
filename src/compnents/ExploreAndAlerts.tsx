@@ -37,40 +37,49 @@ export function ExploreView({ currentUserId, isStaff, initialQuery = '', onOpenP
 
   const loadExploreData = async () => {
     setLoading(true);
-    const { data: rawPosts } = await supabase
-      .from('posts')
-      .select('id, content, image_url, user_id, created_at')
-      .order('created_at', { ascending: false })
-      .limit(60);
 
-    const { data: profs } = await supabase
-      .from('profiles')
-      .select('id, username, display_name, bio, role, avatar')
-      .order('created_at', { ascending: false });
-
-    const { data: allLikes } = await supabase.from('likes').select('user_id, post_id');
-    const { data: allReplies } = await supabase
-      .from('replies')
-      .select('id, post_id, user_id, content, created_at')
-      .order('created_at', { ascending: true });
-
-    const { data: follows } = await supabase
-      .from('follows')
-      .select('following_id')
-      .eq('follower_id', currentUserId);
-
-    const profMap = new Map((profs || []).map((p: any) => [p.id, p]));
+    const [{ data: rawPosts }, { data: profs }, { data: follows }] = await Promise.all([
+      supabase
+        .from('posts')
+        .select('id, content, image_url, user_id, created_at')
+        .order('created_at', { ascending: false })
+        .limit(60),
+      supabase
+        .from('profiles')
+        .select('id, username, display_name, bio, role, avatar')
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('follows')
+        .select('following_id')
+        .eq('follower_id', currentUserId),
+    ]);
 
     const regularPosts = (rawPosts || []).filter((p: any) => {
       const text = typeof p.content === 'string' ? p.content.toLowerCase() : '';
       return !text.startsWith('[pic]') && !text.includes('#xyzpics');
     });
 
+    const postIds = regularPosts.map((p: any) => p.id);
+
+    const [{ data: postLikes }, { data: postReplies }] =
+      postIds.length > 0
+        ? await Promise.all([
+            supabase.from('likes').select('user_id, post_id').in('post_id', postIds),
+            supabase
+              .from('replies')
+              .select('id, post_id, user_id, content, created_at')
+              .in('post_id', postIds)
+              .order('created_at', { ascending: true }),
+          ])
+        : [{ data: [] }, { data: [] }];
+
+    const profMap = new Map((profs || []).map((p: any) => [p.id, p]));
+
     const enrichedPosts = regularPosts.map((post: any) => ({
       ...post,
       profiles: profMap.get(post.user_id) || { username: 'user', role: 'user', avatar: '🚀' },
-      likes: (allLikes || []).filter((l: any) => l.post_id === post.id),
-      replies: (allReplies || [])
+      likes: (postLikes || []).filter((l: any) => l.post_id === post.id),
+      replies: (postReplies || [])
         .filter((r: any) => r.post_id === post.id)
         .map((r: any) => ({
           ...r,
@@ -83,6 +92,7 @@ export function ExploreView({ currentUserId, isStaff, initialQuery = '', onOpenP
     setFollowingIds((follows || []).map((f: any) => f.following_id));
     setLoading(false);
   };
+
 
   const handleToggleFollow = async (targetUserId: string) => {
     const isFollowing = followingIds.includes(targetUserId);
