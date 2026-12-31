@@ -10,7 +10,7 @@ import XyzPics from './compnents/XyzPics';
 import { ExploreView, NotificationsView } from './compnents/ExploreAndAlerts';
 import DirectMessages from './compnents/DirectMessages';
 import Zyxbot from './Zyxbot';
-import { Image as ImageIcon, Crown } from 'lucide-react';
+import { Image as ImageIcon, Crown, BarChart2 } from 'lucide-react';
 
 export default function App() {
   const [session, setSession] = useState<any>(null);
@@ -746,7 +746,7 @@ export default function App() {
               )}
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                   <button
                     type="button"
                     onClick={() => setShowImageInput(!showImageInput)}
@@ -766,10 +766,35 @@ export default function App() {
                   >
                     <ImageIcon size={16} /> Image URL
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!newPost.includes('[poll:')) {
+                        const sep = newPost.trim() ? ' ' : '';
+                        setNewPost(`${newPost}${sep}[poll: Option 1 | Option 2]`.slice(0, 280));
+                      }
+                    }}
+                    style={{
+                      background: 'rgba(16, 185, 129, 0.12)',
+                      border: 'none',
+                      color: '#10b981',
+                      padding: '6px 12px',
+                      borderRadius: '9999px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      cursor: 'pointer',
+                      fontSize: '0.85rem',
+                      fontWeight: 700,
+                    }}
+                  >
+                    <BarChart2 size={16} /> Poll
+                  </button>
                   <span style={{ fontSize: '0.82rem', color: newPost.length >= 260 ? '#f4212e' : '#71767b' }}>
                     {newPost.length} / 280
                   </span>
                 </div>
+
 
                 <button className="btn-primary" onClick={handleCreatePost}>
                   Post
