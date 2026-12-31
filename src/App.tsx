@@ -139,30 +139,41 @@ export default function App() {
 
   const fetchPosts = async () => {
     setDebugError(null);
-    const { data: rawPosts, error: postErr } = await supabase
-      .from('posts')
-      .select('id, content, image_url, user_id, created_at')
-      .order('created_at', { ascending: false })
-      .limit(50);
+
+    const [{ data: rawPosts, error: postErr }, { data: profs }] = await Promise.all([
+      supabase
+        .from('posts')
+        .select('id, content, image_url, user_id, created_at')
+        .order('created_at', { ascending: false })
+        .limit(50),
+      supabase.from('profiles').select('id, username, role, avatar'),
+    ]);
 
     if (postErr) {
       setDebugError('Error loading posts: ' + postErr.message);
       return;
     }
 
-    const { data: profs } = await supabase.from('profiles').select('id, username, role, avatar');
-    const { data: allLikes } = await supabase.from('likes').select('user_id, post_id');
-    const { data: allReplies } = await supabase
-      .from('replies')
-      .select('id, post_id, user_id, content, created_at')
-      .order('created_at', { ascending: true });
+    const postIds = (rawPosts || []).map((p: any) => p.id);
+
+    const [{ data: postLikes }, { data: postReplies }] =
+      postIds.length > 0
+        ? await Promise.all([
+            supabase.from('likes').select('user_id, post_id').in('post_id', postIds),
+            supabase
+              .from('replies')
+              .select('id, post_id, user_id, content, created_at')
+              .in('post_id', postIds)
+              .order('created_at', { ascending: true }),
+          ])
+        : [{ data: [] }, { data: [] }];
 
     const profMap = new Map((profs || []).map((p: any) => [p.id, p]));
 
     const enriched = (rawPosts || []).map((post: any) => {
       const author = profMap.get(post.user_id) || { username: 'user', role: 'user', avatar: '🚀' };
-      const postLikes = (allLikes || []).filter((l: any) => l.post_id === post.id);
-      const postReplies = (allReplies || [])
+      const likesForPost = (postLikes || []).filter((l: any) => l.post_id === post.id);
+      const repliesForPost = (postReplies || [])
         .filter((r: any) => r.post_id === post.id)
         .map((r: any) => ({
           ...r,
@@ -172,13 +183,14 @@ export default function App() {
       return {
         ...post,
         profiles: author,
-        likes: postLikes,
-        replies: postReplies,
+        likes: likesForPost,
+        replies: repliesForPost,
       };
     });
 
     setPosts(enriched);
   };
+
 
   const fetchAllUsers = async () => {
     const { data } = await supabase.from('profiles').select('*').order('created_at', { ascending: true });
