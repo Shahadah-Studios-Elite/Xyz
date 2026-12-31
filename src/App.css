@@ -832,57 +832,81 @@ mposer {
   border-radius: 9999px;
 }
 /* =========================================
-   WINTER SNOWFALL *for the winter
+   2027 NEW YEAR FIREWORKS 
    ========================================= */
 body::before,
 body::after {
   content: "";
   position: fixed;
-  inset: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
   pointer-events: none;
   z-index: 9999;
 }
 
 body::before {
-  background-image:
-    radial-gradient(2px 2px at 12% 18%, rgba(255, 255, 255, 0.85) 50%, transparent 100%),
-    radial-gradient(2.5px 2.5px at 28% 42%, rgba(255, 255, 255, 0.75) 50%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 46% 12%, rgba(255, 255, 255, 0.7) 50%, transparent 100%),
-    radial-gradient(2px 2px at 64% 35%, rgba(255, 255, 255, 0.8) 50%, transparent 100%),
-    radial-gradient(2.5px 2.5px at 82% 22%, rgba(255, 255, 255, 0.85) 50%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 91% 58%, rgba(255, 255, 255, 0.65) 50%, transparent 100%),
-    radial-gradient(2px 2px at 18% 76%, rgba(255, 255, 255, 0.75) 50%, transparent 100%),
-    radial-gradient(2px 2px at 54% 84%, rgba(255, 255, 255, 0.8) 50%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 74% 68%, rgba(255, 255, 255, 0.7) 50%, transparent 100%);
-  background-size: 320px 320px;
-  animation: xyz-snow-fall 11s linear infinite;
+  top: 22%;
+  left: 24%;
+  animation: xyz-firework-a 3.6s ease-out infinite;
 }
 
 body::after {
-  background-image:
-    radial-gradient(3px 3px at 20% 30%, rgba(219, 234, 254, 0.65) 50%, transparent 100%),
-    radial-gradient(2px 2px at 52% 60%, rgba(255, 255, 255, 0.6) 50%, transparent 100%),
-    radial-gradient(3px 3px at 78% 15%, rgba(219, 234, 254, 0.65) 50%, transparent 100%),
-    radial-gradient(2px 2px at 36% 85%, rgba(255, 255, 255, 0.55) 50%, transparent 100%),
-    radial-gradient(2.5px 2.5px at 88% 72%, rgba(219, 234, 254, 0.6) 50%, transparent 100%);
-  background-size: 460px 460px;
-  animation: xyz-snow-fall-slow 18s linear infinite;
+  top: 30%;
+  left: 74%;
+  animation: xyz-firework-b 4.4s ease-out 1.4s infinite;
 }
 
-@keyframes xyz-snow-fall {
-  0% {
-    background-position: 0px 0px;
+@keyframes xyz-firework-a {
+  0%, 100% {
+    opacity: 0;
+    transform: scale(0.2);
+    box-shadow:
+      0 0 #ffd400, 0 0 #1d9bf0, 0 0 #f4212e, 0 0 #10b981,
+      0 0 #a855f7, 0 0 #38bdf8, 0 0 #fbbf24, 0 0 #ec4899;
   }
-  100% {
-    background-position: 45px 320px;
+  15% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 0.9;
+    transform: scale(1);
+    box-shadow:
+      0 -75px #ffd400, 53px -53px #1d9bf0, 75px 0 #f4212e, 53px 53px #10b981,
+      0 75px #a855f7, -53px 53px #38bdf8, -75px 0 #fbbf24, -53px -53px #ec4899;
+  }
+  90% {
+    opacity: 0;
+    transform: scale(1.15) translateY(14px);
+    box-shadow:
+      0 -85px #ffd400, 60px -60px #1d9bf0, 85px 0 #f4212e, 60px 60px #10b981,
+      0 85px #a855f7, -60px 60px #38bdf8, -85px 0 #fbbf24, -60px -60px #ec4899;
   }
 }
 
-@keyframes xyz-snow-fall-slow {
-  0% {
-    background-position: 0px 0px;
+@keyframes xyz-firework-b {
+  0%, 100% {
+    opacity: 0;
+    transform: scale(0.2);
+    box-shadow:
+      0 0 #38bdf8, 0 0 #ffd400, 0 0 #ec4899, 0 0 #10b981,
+      0 0 #8b5cf6, 0 0 #f97316, 0 0 #e2e8f0, 0 0 #1d9bf0;
   }
-  100% {
-    background-position: -60px 460px;
+  15% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 0.9;
+    transform: scale(1);
+    box-shadow:
+      0 -68px #38bdf8, 48px -48px #ffd400, 68px 0 #ec4899, 48px 48px #10b981,
+      0 68px #8b5cf6, -48px 48px #f97316, -68px 0 #e2e8f0, -48px -48px #1d9bf0;
+  }
+  90% {
+    opacity: 0;
+    transform: scale(1.15) translateY(14px);
+    box-shadow:
+      0 -78px #38bdf8, 55px -55px #ffd400, 78px 0 #ec4899, 55px 55px #10b981,
+      0 78px #8b5cf6, -55px 55px #f97316, -78px 0 #e2e8f0, -55px -55px #1d9bf0;
   }
 }
