@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Profile } from './supabaseClient';
 import { Home, User, ShieldAlert, LogOut, Menu, X, Bell, Search, Mail, Bookmark, Camera } from 'lucide-react';
+import ThemeSwitcher from './compnents/ThemeSwitcher';
 
 interface NavDrawerProps {
   profile: Profile | null;
@@ -159,6 +160,7 @@ export default function NavDrawer({
                 )}
               </button>
             ))}
+         <ThemeSwitcher />
         </nav>
 
         <div className="drawer-footer">
