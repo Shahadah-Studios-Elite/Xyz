@@ -56,14 +56,27 @@ export default function UserViewer({
     setIsEditing(false);
     setFollowModal(null);
   }, [targetUserId]);
-  const loadProfileAndPosts = async () => {
+   const loadProfileAndPosts = async () => {
     setLoading(true);
 
-    const { data: prof } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', targetUserId)
-      .single();
+    const [
+      { data: prof },
+      { data: rawPosts },
+      { data: allProfs },
+      { data: rawFollowers },
+      { data: rawFollowing },
+    ] = await Promise.all([
+      supabase.from('profiles').select('*').eq('id', targetUserId).single(),
+      supabase
+        .from('posts')
+        .select('id, content, image_url, user_id, created_at')
+        .eq('user_id', targetUserId)
+        .order('created_at', { ascending: false })
+        .limit(50),
+      supabase.from('profiles').select('id, username, role, avatar'),
+      supabase.from('follows').select('follower_id').eq('following_id', targetUserId),
+      supabase.from('follows').select('following_id').eq('follower_id', targetUserId),
+    ]);
 
     if (prof) {
       setUserProfile(prof);
@@ -73,37 +86,35 @@ export default function UserViewer({
       setAvatar(prof.avatar || '🚀');
     }
 
-    const { data: rawPosts } = await supabase
-      .from('posts')
-      .select('id, content, image_url, user_id, created_at')
-      .eq('user_id', targetUserId)
-      .order('created_at', { ascending: false })
-      .limit(50);
+    const regularUserPosts = (rawPosts || []).filter((post: any) => {
+      const text = typeof post.content === 'string' ? post.content.toLowerCase() : '';
+      return !text.startsWith('[pic]') && !text.includes('#xyzpics');
+    });
 
-    const { data: allProfs } = await supabase
-      .from('profiles')
-      .select('id, username, role, avatar');
-    const { data: allLikes } = await supabase.from('likes').select('user_id, post_id');
-    const { data: allReplies } = await supabase
-      .from('replies')
-      .select('id, post_id, user_id, content, created_at')
-      .order('created_at', { ascending: true });
+    const postIds = regularUserPosts.map((p: any) => p.id);
+
+    const [{ data: postLikes }, { data: postReplies }] =
+      postIds.length > 0
+        ? await Promise.all([
+            supabase.from('likes').select('user_id, post_id').in('post_id', postIds),
+            supabase
+              .from('replies')
+              .select('id, post_id, user_id, content, created_at')
+              .in('post_id', postIds)
+              .order('created_at', { ascending: true }),
+          ])
+        : [{ data: [] }, { data: [] }];
 
     const profMap = new Map((allProfs || []).map((p: any) => [p.id, p]));
     const authorInfo = prof
       ? { username: prof.username, role: prof.role, avatar: prof.avatar }
       : { username: 'user', role: 'user', avatar: '🚀' };
 
-    const regularUserPosts = (rawPosts || []).filter((post: any) => {
-      const text = typeof post.content === 'string' ? post.content.toLowerCase() : '';
-      return !text.startsWith('[pic]') && !text.includes('#xyzpics');
-    });
-
     const enrichedPosts = regularUserPosts.map((post: any) => ({
       ...post,
       profiles: authorInfo,
-      likes: (allLikes || []).filter((l: any) => l.post_id === post.id),
-      replies: (allReplies || [])
+      likes: (postLikes || []).filter((l: any) => l.post_id === post.id),
+      replies: (postReplies || [])
         .filter((r: any) => r.post_id === post.id)
         .map((r: any) => ({
           ...r,
@@ -112,15 +123,6 @@ export default function UserViewer({
     }));
 
     setUserPosts(enrichedPosts);
-    const { data: rawFollowers } = await supabase
-      .from('follows')
-      .select('follower_id')
-      .eq('following_id', targetUserId);
-
-    const { data: rawFollowing } = await supabase
-      .from('follows')
-      .select('following_id')
-      .eq('follower_id', targetUserId);
 
     const fList = (rawFollowers || []).map((f: any) => ({
       follower_id: f.follower_id,
@@ -137,6 +139,7 @@ export default function UserViewer({
     setIsFollowing(fList.some((f: any) => f.follower_id === currentUserId));
     setLoading(false);
   };
+
 
   const handleToggleFollow = async () => {
     if (isOwnProfile) return;
