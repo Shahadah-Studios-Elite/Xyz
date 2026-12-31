@@ -170,13 +170,34 @@ export default function LandingPage({
               <circle cx="88" cy="68" r="7" fill="#64748b" opacity="0.28" />
               <circle cx="60" cy="118" r="5" fill="#475569" opacity="0.32" />
               <circle cx="84" cy="166" r="8" fill="#64748b" opacity="0.26" />
-              <circle cx="96" cy="186" r="4.5" fill="#475569" opacity="0.25" />
-            </g>
-          </svg>
+                  <circle cx="96" cy="186" r="4.5" fill="#475569" opacity="0.25" />
+          </g>
+        </svg>
 
-          <button
-            type="button"
-            onClick={scrollToReveal}
+        <div
+          style={{
+            marginTop: '18px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '6px 16px',
+            borderRadius: '9999px',
+            background: 'rgba(255, 212, 0, 0.1)',
+            border: '1px solid rgba(255, 212, 0, 0.35)',
+            color: '#ffd400',
+            fontSize: '0.8rem',
+            fontWeight: 800,
+            letterSpacing: '0.8px',
+            textTransform: 'uppercase',
+          }}
+        >
+          <Sparkles size={14} /> Happy 2027 on Xyz
+        </div>
+
+        <button
+          type="button"
+          onClick={scrollToReveal}
+
             style={{
               marginTop: '34px',
               background: 'transparent',
