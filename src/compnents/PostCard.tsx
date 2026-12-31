@@ -54,7 +54,6 @@ function parsePostFeatures(rawContent: string) {
 
   return { cleanText, pollOptions, quotedPostId };
 }
-
 function SpoilerSpan({ text }: { text: string }) {
   const [revealed, setRevealed] = useState(false);
   return (
@@ -230,7 +229,6 @@ export default function PostCard({
       cancelled = true;
     };
   }, [quotedPostId, post.id]);
-
   const latestVoteByUser = new Map<string, { optionIndex: number; replyId: string }>();
   voteReplies.forEach((v: any) => {
     const idx = parseInt(v.content.slice(VOTE_PREFIX.length), 10);
@@ -354,7 +352,6 @@ export default function PostCard({
     await supabase.from('replies').delete().eq('id', replyId);
     onRefresh();
   };
-
   const renderInlineMarkdown = (segment: string, keyPrefix: string) => {
     const tokenRegex =
       /(\*\*[^*]+\*\*|\*[^*\n]+\*|~~[^~]+~~|\|\|[^|]+\|\||`[^`\n]+`|https?:\/\/[^\s<]+|[#@][a-zA-Z0-9_]+)/g;
@@ -455,6 +452,7 @@ export default function PostCard({
       return <React.Fragment key={`txt-${bIdx}`}>{renderInlineMarkdown(block, `seg-${bIdx}`)}</React.Fragment>;
     });
   };
+
   const relativeTime = formatRelativeTime(post.created_at);
   const fullDate = new Date(post.created_at).toLocaleString();
 
@@ -512,7 +510,6 @@ export default function PostCard({
       </div>
 
       {cleanText && <div style={{ paddingLeft: '38px', lineHeight: 1.48, wordBreak: 'break-word' }}>{renderFormattedContent(cleanText)}</div>}
-
       {pollOptions && (
         <div
           style={{
@@ -632,6 +629,7 @@ export default function PostCard({
           )}
         </div>
       )}
+
       {post.image_url && (
         <div style={{ paddingLeft: '38px', marginTop: '6px' }}>
           <img
@@ -656,7 +654,6 @@ export default function PostCard({
           />
         </div>
       )}
-
       <div className="post-actions">
         <button
           className={`action-btn ${showReplies ? 'active-reply' : ''}`}
@@ -716,7 +713,16 @@ export default function PostCard({
               No replies yet. Start the conversation!
             </div>
           ) : (
-            <>
+            <div
+              style={{
+                maxHeight: '280px',
+                overflowY: 'auto',
+                paddingRight: '4px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+              }}
+            >
               {shownReplies.map((rep: any) => (
                 <div key={rep.id} className="reply-item">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -758,7 +764,7 @@ export default function PostCard({
                   Load More Comments ({repliesList.length - visibleRepliesCount} remaining)
                 </button>
               )}
-            </>
+            </div>
           )}
         </div>
       )}
