@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Peer, { DataConnection } from 'peerjs';
 import { containsProfanity } from '../profanity';
-import { Send, Wifi, WifiOff, UserCheck, Crown, Image as ImageIcon } from 'lucide-react';
+import { Send, Wifi, WifiOff, UserCheck, Crown, Image as ImageIcon, Trash2 } from 'lucide-react';
 
 interface DirectMessagesProps {
   currentUsername: string;
@@ -17,19 +17,89 @@ interface ChatMessage {
   isMine: boolean;
 }
 
+const DB_NAME = 'xyz_dm_storage';
+const STORE_NAME = 'conversations';
+
+function openDmDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function loadSavedChats(ownerKey: string): Promise<Record<string, ChatMessage[]>> {
+  try {
+    const db = await openDmDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const getReq = store.get(ownerKey);
+      getReq.onsuccess = () => resolve(getReq.result || {});
+      getReq.onerror = () => resolve({});
+    });
+  } catch {
+    return {};
+  }
+}
+
+async function persistChats(ownerKey: string, data: Record<string, ChatMessage[]>): Promise<void> {
+  try {
+    const db = await openDmDb();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).put(data, ownerKey);
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
 export default function DirectMessages({ currentUsername, allUsers }: DirectMessagesProps) {
   const [peerReady, setPeerReady] = useState(false);
   const [statusText, setStatusText] = useState('Connecting to PeerJS network...');
   const [selectedUser, setSelectedUser] = useState<string>('');
   const [messagesByUser, setMessagesByUser] = useState<Record<string, ChatMessage[]>>({});
+  const [dbLoaded, setDbLoaded] = useState(false);
   const [draft, setDraft] = useState('');
 
   const peerRef = useRef<Peer | null>(null);
   const connectionsRef = useRef<Record<string, DataConnection>>({});
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
+
+  const storageKey = currentUsername ? `dm_${currentUsername.toLowerCase()}` : '';
 
   const sanitizeId = (name: string) =>
     'xyz-' + name.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+
+  // Load saved IndexedDB chats on mount
+  useEffect(() => {
+    if (!storageKey) return;
+    let active = true;
+    loadSavedChats(storageKey).then((saved) => {
+      if (active) {
+        setMessagesByUser(saved);
+        setDbLoaded(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [storageKey]);
+
+  // Auto-save to IndexedDB whenever messages update
+  useEffect(() => {
+    if (!storageKey || !dbLoaded) return;
+    persistChats(storageKey, messagesByUser);
+  }, [messagesByUser, storageKey, dbLoaded]);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messagesByUser, selectedUser]);
 
   useEffect(() => {
     if (!currentUsername) return;
@@ -163,6 +233,16 @@ export default function DirectMessages({ currentUsername, allUsers }: DirectMess
     e.target.value = '';
   };
 
+  const handleClearChat = () => {
+    if (!selectedUser) return;
+    const key = selectedUser.toLowerCase();
+    setMessagesByUser((prev) => {
+      const updated = { ...prev };
+      delete updated[key];
+      return updated;
+    });
+  };
+
   const otherUsers = allUsers.filter(
     (u) => u.username.toLowerCase() !== currentUsername.toLowerCase()
   );
@@ -190,7 +270,7 @@ export default function DirectMessages({ currentUsername, allUsers }: DirectMess
           </span>
         </div>
         <div style={{ fontSize: '0.78rem', color: '#71767b', fontWeight: 400 }}>
-          Zero-storage PeerJS chat — text and image files transfer directly between browsers.
+          PeerJS P2P chat saved locally in your browser via IndexedDB — zero server database bloat.
         </div>
       </div>
 
@@ -209,6 +289,7 @@ export default function DirectMessages({ currentUsername, allUsers }: DirectMess
           otherUsers.map((u) => {
             const isSelected = selectedUser.toLowerCase() === u.username.toLowerCase();
             const isOwner = u.role === 'owner';
+            const savedCount = (messagesByUser[u.username.toLowerCase()] || []).length;
             return (
               <button
                 key={u.id}
@@ -219,6 +300,9 @@ export default function DirectMessages({ currentUsername, allUsers }: DirectMess
                 <span>{isOwner ? '♛' : u.avatar || '🚀'}</span>
                 <span>@{u.username}</span>
                 {isOwner && <Crown size={13} color="#ffd400" />}
+                {savedCount > 0 && (
+                  <span style={{ fontSize: '0.72rem', opacity: 0.75 }}>({savedCount})</span>
+                )}
               </button>
             );
           })
@@ -227,7 +311,7 @@ export default function DirectMessages({ currentUsername, allUsers }: DirectMess
 
       {!selectedUser ? (
         <div style={{ padding: '60px 20px', textAlign: 'center', color: '#71767b' }}>
-          Select a user above to start a live peer-to-peer chat!
+          Select a user above to view saved messages or start a live peer-to-peer chat!
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 190px)' }}>
@@ -240,10 +324,34 @@ export default function DirectMessages({ currentUsername, allUsers }: DirectMess
               fontWeight: 700,
               display: 'flex',
               alignItems: 'center',
-              gap: '6px',
+              justifyContent: 'space-between',
             }}
           >
-            <UserCheck size={16} color="#1d9bf0" /> Chatting with @{selectedUser}
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <UserCheck size={16} color="#1d9bf0" /> Chatting with @{selectedUser}
+            </span>
+
+            {activeMessages.length > 0 && (
+              <button
+                type="button"
+                onClick={handleClearChat}
+                title="Clear local IndexedDB chat history"
+                style={{
+                  background: 'none',
+                  border: '1px solid #2f3336',
+                  color: '#9ca3af',
+                  fontSize: '0.75rem',
+                  padding: '4px 10px',
+                  borderRadius: '9999px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  cursor: 'pointer',
+                }}
+              >
+                <Trash2 size={12} /> Clear Chat
+              </button>
+            )}
           </div>
 
           <div
@@ -296,6 +404,7 @@ export default function DirectMessages({ currentUsername, allUsers }: DirectMess
                 </div>
               ))
             )}
+            <div ref={chatEndRef} />
           </div>
 
           <form
