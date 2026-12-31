@@ -831,6 +831,50 @@ mposer {
   background: #2f3336;
   border-radius: 9999px;
 }
+
+:root {
+  --xyz-bg: #000000;
+  --xyz-surface: #0d0f13;
+  --xyz-border: #202327;
+  --xyz-accent: #1d9bf0;
+  --xyz-text: #ffffff;
+}
+
+body,
+.layout,
+.feed,
+.sidebar,
+.mobile-topbar {
+  background-color: var(--xyz-bg) !important;
+  color: var(--xyz-text);
+}
+
+.header {
+  background-color: color-mix(in srgb, var(--xyz-bg) 84%, transparent) !important;
+  border-bottom-color: var(--xyz-border) !important;
+}
+
+.sidebar,
+.feed,
+.composer,
+.post-card,
+.mobile-topbar,
+.drawer-footer,
+.drawer-header-row {
+  border-color: var(--xyz-border) !important;
+}
+
+.btn-primary,
+.notif-pill,
+.tab-pill.active {
+  background-color: var(--xyz-accent) !important;
+  border-color: var(--xyz-accent) !important;
+}
+
+.logo {
+  color: var(--xyz-accent) !important;
+}
+
 /* =========================================
    2027 NEW YEAR FIREWORKS 
    ========================================= */
