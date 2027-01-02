@@ -109,7 +109,7 @@ export default function TermAndPrivacy({ onBack }: TermAndPrivacyProps) {
                   1. Acceptance of Terms
                 </h2>
                 <p style={{ color: '#cbd5e1' }}>
-                  By creating an account, accessing, or using Xyz (xyzzx.duckdns.org), you agree to be legally bound by these Terms of Service. If you do not agree to these terms, you must immediately discontinue use of the platform.
+                  By creating an account, accessing, or using Xyz (xyzzx.shahadahstudios.com), you agree to be legally bound by these Terms of Service. If you do not agree to these terms, you must immediately discontinue use of the platform.
                 </p>
               </section>
 
@@ -201,7 +201,7 @@ export default function TermAndPrivacy({ onBack }: TermAndPrivacyProps) {
                   4. Data Storage and Infrastructure
                 </h2>
                 <p style={{ color: '#cbd5e1' }}>
-                  Account authentication and persistent platform records are hosted securely through Supabase with Row-Level Security (RLS) controls. All traffic to xyzzx.duckdns.org is encrypted in transit via HTTPS.
+                  Account authentication and persistent platform records are hosted securely through Supabase with Row-Level Security (RLS) controls. All traffic to xyz.shahadahstudios.com is encrypted in transit via HTTPS.
                 </p>
               </section>
 
