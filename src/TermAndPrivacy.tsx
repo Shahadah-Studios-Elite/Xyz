@@ -109,7 +109,7 @@ export default function TermAndPrivacy({ onBack }: TermAndPrivacyProps) {
                   1. Acceptance of Terms
                 </h2>
                 <p style={{ color: '#cbd5e1' }}>
-                  By creating an account, accessing, or using Xyz (xyzzx.shahadahstudios.com), you agree to be legally bound by these Terms of Service. If you do not agree to these terms, you must immediately discontinue use of the platform.
+                  By creating an account, accessing, or using Xyz (xyz.shahadahstudios.com), you agree to be legally bound by these Terms of Service. If you do not agree to these terms, you must immediately discontinue use of the platform.
                 </p>
               </section>
 
